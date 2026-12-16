@@ -1,0 +1,363 @@
+<!DOCTYPE html>
+<html lang="en" class="dark">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>NetVerse — Incidents Management Command Deck</title>
+  <script src="https://cdn.tailwindcss.com"></script>
+  <style>
+    body { background: radial-gradient(circle at top left, #071917 0%, #05080a 45%, #030507 100%); }
+    .glass { background: rgba(13, 19, 23, 0.86); backdrop-filter: blur(12px); border: 1px solid rgba(45, 212, 191, 0.14); }
+    .glow-emerald { box-shadow: 0 0 24px rgba(16, 185, 129, 0.12); }
+    .dot-grid { background-image: radial-gradient(rgba(45, 212, 191, 0.12) 1px, transparent 1px); background-size: 16px 16px; }
+  </style>
+</head>
+<body class="text-zinc-100 min-h-screen font-sans">
+
+  <!-- Main Content -->
+  <div class="flex-1 p-4 lg:p-5 max-w-[1540px] mx-auto space-y-4">
+
+    <!-- 2. Top Global Filter Bar + Utility Icons -->
+    <div class="glass rounded-xl px-4 py-2 flex flex-wrap items-center justify-between gap-3">
+      <div class="flex flex-wrap items-center gap-2 text-xs">
+        <select class="bg-zinc-900/90 border border-zinc-800 rounded-lg px-2.5 py-1.5 text-zinc-300">
+          <option>Team: Global SOC</option><option>Team: Tier-2 IR</option>
+        </select>
+        <select class="bg-zinc-900/90 border border-zinc-800 rounded-lg px-2.5 py-1.5 text-zinc-300">
+          <option>Region: Asia Pacific</option><option>Region: North America</option><option>Region: EMEA</option>
+        </select>
+        <select class="bg-zinc-900/90 border border-zinc-800 rounded-lg px-2.5 py-1.5 text-zinc-300">
+          <option>Time Range: Last 24 Hours</option><option>Last 7 Days</option>
+        </select>
+        <select class="bg-zinc-900/90 border border-zinc-800 rounded-lg px-2.5 py-1.5 text-zinc-300">
+          <option>Threat: MITRE ATT&amp;CK</option><option>Threat: Ransomware</option>
+        </select>
+      </div>
+      <div class="flex items-center gap-2.5">
+        <input id="search-input" type="text" placeholder="Search by Name, ID..." oninput="render()"
+          class="bg-zinc-900/90 border border-zinc-800 rounded-lg px-3 py-1.5 text-xs w-48 focus:outline-none focus:border-emerald-500" />
+        <button onclick="openModal()" class="px-3 py-1.5 rounded-lg bg-emerald-600 hover:bg-emerald-500 text-white text-xs font-medium transition">+ New</button>
+        <button title="Notifications" class="w-8 h-8 rounded-lg bg-zinc-900 border border-zinc-800 flex items-center justify-center text-xs text-zinc-300 relative">
+          🔔<span class="w-1.5 h-1.5 rounded-full bg-emerald-400 absolute top-1.5 right-1.5"></span>
+        </button>
+        <div title="SOC Lead" class="w-8 h-8 rounded-full bg-gradient-to-br from-emerald-400 to-cyan-600 flex items-center justify-center text-xs font-bold text-zinc-950">SC</div>
+      </div>
+    </div>
+
+    <!-- Title Row + Export/Share -->
+    <div class="flex items-center justify-between px-1">
+      <div>
+        <h1 class="text-2xl font-bold tracking-tight text-white">Incidents Management</h1>
+        <p class="text-xs text-zinc-400">Monitor, investigate, prioritize, and resolve incidents.</p>
+      </div>
+      <div class="flex items-center gap-2">
+        <button onclick="render()" class="glass px-3 py-1.5 rounded-lg text-xs text-emerald-300 hover:bg-emerald-500/10 transition">↻ Refresh Data</button>
+        <button title="Export" class="glass w-8 h-8 rounded-lg text-xs text-zinc-300 hover:bg-zinc-800/60 flex items-center justify-center">⬇</button>
+        <button title="Share" class="glass w-8 h-8 rounded-lg text-xs text-zinc-300 hover:bg-zinc-800/60 flex items-center justify-center">↗</button>
+      </div>
+    </div>
+
+    <!-- 3-Column Bento Command Deck -->
+    <div class="grid grid-cols-1 xl:grid-cols-12 gap-4">
+
+      <!-- LEFT COLUMN (3 cols) -->
+      <div class="xl:col-span-3 space-y-4">
+        <!-- Incident Health Score -->
+        <div class="glass glow-emerald rounded-xl p-4 space-y-3">
+          <div class="flex items-center justify-between">
+            <h2 class="text-sm font-semibold text-zinc-200">Incident Health Score</h2>
+            <span class="text-[11px] text-emerald-400">● Operational</span>
+          </div>
+          <div class="flex flex-col items-center py-1">
+            <svg viewBox="0 0 180 105" class="w-44 h-28">
+              <path d="M 20 90 A 70 70 0 0 1 160 90" fill="none" stroke="#1f2937" stroke-width="12" stroke-linecap="round"/>
+              <path d="M 20 90 A 70 70 0 0 1 148 52" fill="none" stroke="url(#gaugeGrad)" stroke-width="12" stroke-linecap="round"/>
+              <defs>
+                <linearGradient id="gaugeGrad" x1="0%" y1="0%" x2="100%" y2="0%">
+                  <stop offset="0%" stop-color="#f59e0b"/><stop offset="50%" stop-color="#10b981"/><stop offset="100%" stop-color="#2dd4bf"/>
+                </linearGradient>
+              </defs>
+              <text x="90" y="75" text-anchor="middle" fill="#ffffff" font-size="26" font-weight="700">90<tspan font-size="12" fill="#9ca3af">/100</tspan></text>
+              <text x="90" y="95" text-anchor="middle" fill="#34d399" font-size="11" font-weight="600">Excellent</text>
+            </svg>
+          </div>
+          <div class="space-y-2 text-xs border-t border-zinc-800/80 pt-3">
+            <div class="flex justify-between"><span class="text-zinc-400">Active cases</span><span class="font-semibold text-white">38</span></div>
+            <div class="flex justify-between"><span class="text-zinc-400">Critical cases</span><span class="font-semibold text-red-400">5</span></div>
+            <div class="flex justify-between"><span class="text-zinc-400">Avg Resolution Time</span><span class="font-semibold text-zinc-200">18m</span></div>
+            <div class="flex justify-between"><span class="text-zinc-400">SLA Compliance</span><span class="font-semibold text-emerald-400">97%</span></div>
+          </div>
+        </div>
+
+        <!-- 4. AI Investigation + Vertical Threat Attribution Bars -->
+        <div class="glass rounded-xl p-4 space-y-3">
+          <div class="flex items-center justify-between">
+            <h2 class="text-sm font-semibold text-zinc-200">AI Investigation</h2>
+            <span class="text-[10px] px-2 py-0.5 rounded bg-emerald-500/15 text-emerald-300 border border-emerald-500/30">LIVE</span>
+          </div>
+          <p id="ai-summary" class="text-xs text-zinc-300 leading-relaxed bg-zinc-950/60 p-3 rounded-lg border border-zinc-800/80"></p>
+          <div class="pt-1">
+            <div class="flex items-baseline justify-between mb-2">
+              <span class="text-xs text-zinc-400">Threat Attribution</span>
+              <span class="text-lg font-bold text-white">204 <span class="text-[11px] text-emerald-400 font-normal">+18% ↑</span></span>
+            </div>
+            <div class="grid grid-cols-3 gap-3 items-end h-20 bg-zinc-950/60 p-2.5 rounded-lg border border-zinc-800/70">
+              <div class="flex flex-col items-center gap-1 h-full justify-end">
+                <div class="w-5 bg-amber-400/80 rounded-t" style="height: 65%"></div>
+                <span class="text-[9px] text-zinc-400">Financial</span>
+              </div>
+              <div class="flex flex-col items-center gap-1 h-full justify-end">
+                <div class="w-5 bg-red-400/80 rounded-t" style="height: 48%"></div>
+                <span class="text-[9px] text-zinc-400">DPRK</span>
+              </div>
+              <div class="flex flex-col items-center gap-1 h-full justify-end">
+                <div class="w-5 bg-emerald-400/80 rounded-t" style="height: 36%"></div>
+                <span class="text-[9px] text-zinc-400">Espionage</span>
+              </div>
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <!-- CENTER COLUMN (6 cols) -->
+      <div class="xl:col-span-6 space-y-4">
+        <!-- 3. Polished Network Topology (Curved Bezier + Glow + Dot Grid) -->
+        <div class="glass rounded-xl p-4">
+          <div class="flex items-center justify-between mb-2">
+            <div>
+              <h2 class="text-sm font-semibold text-zinc-200">Network Topology</h2>
+              <p class="text-[11px] text-zinc-400">Monitor and secure network infrastructure visibility.</p>
+            </div>
+            <div class="flex items-center gap-3 text-[11px]">
+              <span class="text-red-400">● Attack Path</span>
+              <span class="text-emerald-400">● Normal</span>
+            </div>
+          </div>
+          <svg viewBox="0 0 640 215" class="w-full h-48 dot-grid bg-zinc-950/60 rounded-lg border border-zinc-800/70">
+            <defs>
+              <filter id="glowRed" x="-40%" y="-40%" width="180%" height="180%">
+                <feGaussianBlur stdDeviation="4" result="blur"/><feMerge><feMergeNode in="blur"/><feMergeNode in="SourceGraphic"/></feMerge>
+              </filter>
+              <filter id="glowGreen" x="-40%" y="-40%" width="180%" height="180%">
+                <feGaussianBlur stdDeviation="3" result="blur"/><feMerge><feMergeNode in="blur"/><feMergeNode in="SourceGraphic"/></feMerge>
+              </filter>
+            </defs>
+            <!-- Smooth Curved Normal Paths -->
+            <path d="M 60 110 C 105 110, 105 110, 150 110 C 195 110, 195 110, 240 110" fill="none" stroke="#10b981" stroke-width="2" stroke-opacity="0.55"/>
+            <path d="M 240 110 C 295 110, 295 55, 355 55 C 420 55, 480 75, 550 88" fill="none" stroke="#10b981" stroke-width="2" stroke-opacity="0.55"/>
+            <path d="M 355 55 C 400 55, 410 38, 455 38" fill="none" stroke="#10b981" stroke-width="1.5" stroke-opacity="0.45"/>
+            <!-- Smooth Curved Attack Paths -->
+            <path d="M 240 110 C 295 110, 295 158, 355 158 C 405 158, 410 118, 455 118 C 500 118, 510 95, 550 88" fill="none" stroke="#ef4444" stroke-width="2.5" stroke-dasharray="6,4" filter="url(#glowRed)"/>
+            <path d="M 355 158 C 400 158, 410 180, 455 180" fill="none" stroke="#f59e0b" stroke-width="1.8" stroke-dasharray="4,4"/>
+
+            <!-- Nodes -->
+            <g transform="translate(60,110)" filter="url(#glowGreen)"><circle r="13" fill="#064e3b" stroke="#10b981" stroke-width="2"/><text y="26" text-anchor="middle" fill="#9ca3af" font-size="10">Internet</text></g>
+            <g transform="translate(150,110)" filter="url(#glowGreen)"><circle r="13" fill="#064e3b" stroke="#10b981" stroke-width="2"/><text y="26" text-anchor="middle" fill="#9ca3af" font-size="10">Firewall</text></g>
+            <g transform="translate(240,110)" filter="url(#glowGreen)"><circle r="13" fill="#064e3b" stroke="#10b981" stroke-width="2"/><text y="26" text-anchor="middle" fill="#9ca3af" font-size="10">Switch</text></g>
+            <g transform="translate(355,55)"><circle r="12" fill="#064e3b" stroke="#10b981" stroke-width="2"/><text y="25" text-anchor="middle" fill="#9ca3af" font-size="10">WS-002</text></g>
+            <g transform="translate(455,38)"><circle r="12" fill="#064e3b" stroke="#10b981" stroke-width="2"/><text y="24" text-anchor="middle" fill="#9ca3af" font-size="10">WS-001</text></g>
+            <g transform="translate(355,158)" class="cursor-pointer" onclick="selectById('INC-2847')" filter="url(#glowRed)">
+              <circle r="16" fill="#7f1d1d" stroke="#ef4444" stroke-width="2.5"/>
+              <text y="29" text-anchor="middle" fill="#fca5a5" font-size="10" font-weight="700">FIN-SRV</text>
+            </g>
+            <g transform="translate(455,118)"><circle r="13" fill="#78350f" stroke="#f59e0b" stroke-width="2"/><text y="26" text-anchor="middle" fill="#fcd34d" font-size="10">DB-Prod</text></g>
+            <g transform="translate(455,180)"><circle r="12" fill="#064e3b" stroke="#10b981" stroke-width="2"/><text y="24" text-anchor="middle" fill="#9ca3af" font-size="10">WS-003</text></g>
+            <g transform="translate(550,88)"><circle r="14" fill="#0f172a" stroke="#38bdf8" stroke-width="2"/><text y="26" text-anchor="middle" fill="#9ca3af" font-size="10">Cloud</text></g>
+          </svg>
+        </div>
+
+        <!-- KPI Strip -->
+        <div class="grid grid-cols-2 sm:grid-cols-4 gap-3" id="kpi-strip"></div>
+
+        <!-- Global Threat Radar Table -->
+        <div class="glass rounded-xl p-4">
+          <div class="flex items-center justify-between mb-3">
+            <h2 class="text-sm font-semibold text-zinc-200">Global Threat Radar</h2>
+            <span class="text-[11px] text-zinc-400">View All Incidents ↗</span>
+          </div>
+          <div class="overflow-x-auto">
+            <table class="w-full text-left text-xs">
+              <thead class="text-zinc-400 border-b border-zinc-800">
+                <tr><th class="pb-2">Assigned To</th><th class="pb-2">Incident ID</th><th class="pb-2">Type</th><th class="pb-2">Severity</th><th class="pb-2 text-right">Time</th></tr>
+              </thead>
+              <tbody id="radar-tbody" class="divide-y divide-zinc-800/60"></tbody>
+            </table>
+          </div>
+        </div>
+      </div>
+
+      <!-- RIGHT COLUMN (3 cols) -->
+      <div class="xl:col-span-3 space-y-4">
+        <!-- Response Stage Timeline -->
+        <div class="glass rounded-xl p-4 space-y-3">
+          <div class="flex items-center justify-between">
+            <div>
+              <h2 class="text-sm font-semibold text-zinc-200">Response Timeline</h2>
+              <p id="selected-inc-label" class="text-[11px] text-emerald-400 font-mono"></p>
+            </div>
+            <button onclick="advanceStage()" class="px-2.5 py-1 rounded bg-emerald-600/20 border border-emerald-500/40 text-emerald-300 text-[11px] hover:bg-emerald-600/30">
+              Advance →
+            </button>
+          </div>
+          <div id="stage-list" class="space-y-2 pt-1"></div>
+          <form onsubmit="addNote(event)" class="pt-2 flex gap-1.5">
+            <input id="note-input" type="text" placeholder="Add analyst note..."
+              class="flex-1 px-2.5 py-1.5 rounded-lg bg-zinc-950 border border-zinc-800 text-xs focus:outline-none focus:border-emerald-500" />
+            <button type="submit" class="px-3 py-1.5 rounded-lg bg-zinc-800 hover:bg-zinc-700 text-xs">Add</button>
+          </form>
+        </div>
+
+        <!-- 5. Multi-Series Incident Volume Trend -->
+        <div class="glass rounded-xl p-4">
+          <div class="flex items-center justify-between mb-1">
+            <h2 class="text-sm font-semibold text-zinc-200">Incident Volume Trend</h2>
+            <span class="text-[11px] text-zinc-400">24 Hours ▾</span>
+          </div>
+          <div class="flex gap-3 text-[10px] text-zinc-400 mb-2">
+            <span><span class="text-emerald-400">●</span> New</span>
+            <span><span class="text-amber-400">●</span> Resolved</span>
+            <span><span class="text-red-400">●</span> Escalated</span>
+          </div>
+          <svg viewBox="0 0 260 115" class="w-full h-28">
+            <defs>
+              <linearGradient id="areaGrad" x1="0" y1="0" x2="0" y2="1">
+                <stop offset="0%" stop-color="#10b981" stop-opacity="0.3"/><stop offset="100%" stop-color="#10b981" stop-opacity="0"/>
+              </linearGradient>
+            </defs>
+            <path d="M 15 80 L 60 68 L 105 74 L 150 45 L 195 52 L 240 28 L 240 95 L 15 95 Z" fill="url(#areaGrad)"/>
+            <path d="M 15 80 L 60 68 L 105 74 L 150 45 L 195 52 L 240 28" fill="none" stroke="#10b981" stroke-width="2"/>
+            <path d="M 15 88 L 60 80 L 105 82 L 150 64 L 195 68 L 240 50" fill="none" stroke="#f59e0b" stroke-width="1.5" stroke-dasharray="3,3"/>
+            <path d="M 15 92 L 60 89 L 105 90 L 150 82 L 195 85 L 240 74" fill="none" stroke="#ef4444" stroke-width="1.5"/>
+            <rect x="172" y="42" width="44" height="16" rx="8" fill="#065f46" stroke="#34d399" stroke-width="1"/>
+            <text x="194" y="53" text-anchor="middle" fill="#ecfdf5" font-size="8" font-weight="600">View All</text>
+            <text x="15" y="109" fill="#71717a" font-size="8">Mon</text>
+            <text x="60" y="109" fill="#71717a" font-size="8">Tue</text>
+            <text x="105" y="109" fill="#71717a" font-size="8">Wed</text>
+            <text x="150" y="109" fill="#71717a" font-size="8">Thu</text>
+            <text x="195" y="109" fill="#71717a" font-size="8">Fri</text>
+            <text x="232" y="109" fill="#71717a" font-size="8">Sat</text>
+          </svg>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- Create Modal -->
+  <div id="create-modal" class="hidden fixed inset-0 z-50 bg-black/70 flex items-center justify-center p-4">
+    <form onsubmit="createIncident(event)" class="w-full max-w-md glass rounded-xl p-6 space-y-4">
+      <h2 class="text-lg font-semibold text-white">Create New Incident</h2>
+      <input id="new-title" required placeholder="Incident Title (e.g., Ransomware Activity)" class="w-full px-3 py-2 rounded-lg bg-zinc-950 border border-zinc-800 text-sm" />
+      <div class="grid grid-cols-2 gap-3">
+        <select id="new-severity" class="px-3 py-2 rounded-lg bg-zinc-950 border border-zinc-800 text-sm">
+          <option value="Critical">Critical</option><option value="High">High</option><option value="Medium" selected>Medium</option><option value="Low">Low</option>
+        </select>
+        <input id="new-assignee" placeholder="Assignee (e.g., Sarah Chen)" class="px-3 py-2 rounded-lg bg-zinc-950 border border-zinc-800 text-sm" />
+      </div>
+      <textarea id="new-summary" rows="2" placeholder="AI / Analyst summary..." class="w-full px-3 py-2 rounded-lg bg-zinc-950 border border-zinc-800 text-sm"></textarea>
+      <div class="flex justify-end gap-2">
+        <button type="button" onclick="closeModal()" class="px-4 py-2 rounded-lg bg-zinc-800 text-xs">Cancel</button>
+        <button type="submit" class="px-4 py-2 rounded-lg bg-emerald-600 text-white text-xs font-medium">Create</button>
+      </div>
+    </form>
+  </div>
+
+  <script>
+    const STAGES = ['Detection', 'Investigation Started', 'Threat Confirmed', 'Containment Initiated', 'Recovery In Progress', 'Resolution'];
+    const SEV_BADGE = {
+      Critical: 'bg-red-500/20 text-red-400 border-red-500/40',
+      High: 'bg-orange-500/20 text-orange-400 border-orange-500/40',
+      Medium: 'bg-yellow-500/20 text-yellow-300 border-yellow-500/40',
+      Low: 'bg-sky-500/20 text-sky-400 border-sky-500/40',
+    };
+
+    let incidents = [
+      { id: 'INC-2847', assignee: 'Sarah Chen', type: 'Ransomware Activity', severity: 'Critical', time: '02:14 PM', stageIdx: 3, summary: 'Unusual outbound traffic from FIN-SRV-01 detected after multiple failed RDP attempts originating from DPRK-attributed infrastructure.', notes: [] },
+      { id: 'INC-2848', assignee: 'Alex Morgan', type: 'Unauthorized Access', severity: 'High', time: '01:58 PM', stageIdx: 2, summary: 'Privileged token replay detected on bastion host from anomalous ASN.', notes: [] },
+      { id: 'INC-2849', assignee: 'David Lee', type: 'Data Exfiltration', severity: 'Medium', time: '01:32 PM', stageIdx: 1, summary: 'Large encrypted archive uploaded to uncategorized cloud storage endpoint.', notes: [] }
+    ];
+    let selectedId = 'INC-2847';
+
+    function selectById(id) { selectedId = id; render(); }
+    function openModal() { document.getElementById('create-modal').classList.remove('hidden'); }
+    function closeModal() { document.getElementById('create-modal').classList.add('hidden'); }
+
+    function createIncident(e) {
+      e.preventDefault();
+      const id = `INC-${2850 + incidents.length}`;
+      incidents.unshift({
+        id,
+        assignee: document.getElementById('new-assignee').value.trim() || 'Unassigned',
+        type: document.getElementById('new-title').value.trim(),
+        severity: document.getElementById('new-severity').value,
+        time: new Date().toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' }),
+        stageIdx: 0,
+        summary: document.getElementById('new-summary').value.trim() || 'Awaiting initial AI triage.',
+        notes: []
+      });
+      selectedId = id;
+      e.target.reset();
+      closeModal();
+      render();
+    }
+
+    function advanceStage() {
+      const inc = incidents.find(i => i.id === selectedId);
+      if (inc && inc.stageIdx < STAGES.length - 1) { inc.stageIdx++; render(); }
+    }
+
+    function addNote(e) {
+      e.preventDefault();
+      const inp = document.getElementById('note-input');
+      const val = inp.value.trim();
+      if (!val) return;
+      const inc = incidents.find(i => i.id === selectedId);
+      if (inc) inc.notes.push({ text: val, time: new Date().toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' }) });
+      inp.value = '';
+      render();
+    }
+
+    function render() {
+      const q = document.getElementById('search-input').value.toLowerCase();
+      const filtered = incidents.filter(i => !q || i.id.toLowerCase().includes(q) || i.type.toLowerCase().includes(q) || i.assignee.toLowerCase().includes(q));
+
+      document.getElementById('kpi-strip').innerHTML = `
+        <div class="glass rounded-xl p-3"><div class="text-[11px] text-emerald-400">● Open Incidents</div><div class="text-xl font-bold mt-1">${incidents.filter(i => i.stageIdx < 5).length}</div></div>
+        <div class="glass rounded-xl p-3"><div class="text-[11px] text-red-400">▲ Critical Incidents</div><div class="text-xl font-bold mt-1">${incidents.filter(i => i.severity === 'Critical').length}</div></div>
+        <div class="glass rounded-xl p-3"><div class="text-[11px] text-emerald-300">✓ Resolved Today</div><div class="text-xl font-bold mt-1">${127 + incidents.filter(i => i.stageIdx === 5).length}</div></div>
+        <div class="glass rounded-xl p-3"><div class="text-[11px] text-amber-300">◷ Avg Time</div><div class="text-xl font-bold mt-1">12m</div></div>
+      `;
+
+      document.getElementById('radar-tbody').innerHTML = filtered.map(inc => `
+        <tr onclick="selectById('${inc.id}')" class="cursor-pointer transition ${selectedId === inc.id ? 'bg-emerald-500/10' : 'hover:bg-zinc-900/60'}">
+          <td class="py-2.5 font-medium text-zinc-200">${inc.assignee}</td>
+          <td class="py-2.5 font-mono text-zinc-400">${inc.id}</td>
+          <td class="py-2.5 text-zinc-300">${inc.type}</td>
+          <td class="py-2.5"><span class="px-2 py-0.5 rounded border text-[10px] ${SEV_BADGE[inc.severity]}">${inc.severity}</span></td>
+          <td class="py-2.5 text-right text-zinc-400">${inc.time}</td>
+        </tr>
+      `).join('');
+
+      const sel = incidents.find(i => i.id === selectedId) || incidents[0];
+      document.getElementById('ai-summary').textContent = sel.summary;
+      document.getElementById('selected-inc-label').textContent = `${sel.id} • ${sel.type}`;
+
+      document.getElementById('stage-list').innerHTML = STAGES.map((st, idx) => {
+        const done = idx <= sel.stageIdx;
+        const active = idx === sel.stageIdx;
+        return `
+          <div class="flex items-center justify-between p-2 rounded-lg border ${active ? 'bg-emerald-500/10 border-emerald-500/40' : 'bg-zinc-950/50 border-zinc-800/70'}">
+            <div class="flex items-center gap-2 text-xs">
+              <span class="${done ? 'text-emerald-400' : 'text-zinc-600'}">${done ? '●' : '○'}</span>
+              <span class="${done ? 'text-zinc-100' : 'text-zinc-500'}">${st}</span>
+            </div>
+            <span class="text-[10px] px-1.5 py-0.5 rounded ${active ? 'bg-amber-500/20 text-amber-300' : done ? 'bg-emerald-500/20 text-emerald-300' : 'text-zinc-600'}">
+              ${active ? 'Active' : done ? 'Done' : 'Pending'}
+            </span>
+          </div>`;
+      }).join('') + (sel.notes.length ? `<div class="pt-2 space-y-1">${sel.notes.map(n => `<div class="text-[11px] bg-zinc-950/80 p-2 rounded border border-zinc-800 text-zinc-300"><span class="text-zinc-500">${n.time}</span> ${n.text}</div>`).join('')}</div>` : '');
+    }
+
+    render();
+  </script>
+</body>
+</html>

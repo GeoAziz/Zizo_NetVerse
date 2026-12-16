@@ -18,6 +18,14 @@ import { Badge } from '@/components/ui/badge';
 import { useAuth } from '@/contexts/AuthContext';
 import { fetchLogsSummary } from '@/lib/logsApi';
 import { useToast } from '@/hooks/use-toast';
+import MonitoringStrip from '@/components/shared/MonitoringStrip';
+
+function formatPacketCount(count: number | null): string {
+  if (count === null) return 'Unavailable';
+  if (count >= 1_000_000) return `${(count / 1_000_000).toFixed(1)}M`;
+  if (count >= 1_000) return `${(count / 1_000).toFixed(1)}K`;
+  return count.toLocaleString();
+}
 
 
 // Helper component for client-side time formatting
@@ -91,20 +99,25 @@ const initialNotifications: MockNotification[] = [
 ];
 
 export default function DashboardPage() {
-  const { user } = useAuth();
+  const { user, role } = useAuth();
   const { toast } = useToast();
   
-  // State for stats
-  const [activeThreats, setActiveThreats] = useState<number | null>(null);
+  // State for stats (honest null/unavailable when backend lacks source)
   const [packetsIntercepted, setPacketsIntercepted] = useState<number | null>(null);
-  const [connectedDevices, setConnectedDevices] = useState<number | null>(null);
+  const [summaryLoaded, setSummaryLoaded] = useState(false);
 
   // State for charts
   const [radarChartData, setRadarChartData] = useState(initialRadarChartData);
   const [vitalsChartData, setVitalsChartData] = useState(initialVitalsChartData);
 
-  // Notifications remain client-side for now
-  const [notifications, setNotifications] = useState<MockNotification[]>(initialNotifications); 
+  // Notifications: no hardcoded mock alerts
+  const [notifications] = useState<MockNotification[]>([]);
+
+  const visibleCommandModules = commandModules.filter((item) => {
+    if (item.adminOnly) return role === 'admin';
+    if (role === 'viewer') return item.href !== '/proxy-engine';
+    return true;
+  }); 
 
   useEffect(() => {
     if (!user) return;
@@ -112,24 +125,12 @@ export default function DashboardPage() {
     // Fetch initial summary data
     const getInitialData = async () => {
       try {
-        const token = await user.getIdToken();
+        await user.getIdToken();
         const summary = await fetchLogsSummary({ start: '', end: '' });
-        setPacketsIntercepted(summary.total_packets || 0);
-        // Placeholder for threats and devices, as summary doesn't provide them yet
-        setActiveThreats(summary.top_ips?.length || 0);
-        setConnectedDevices(summary.top_ips?.length || 10);
-        // Update radar chart with protocol data
-        setRadarChartData(prevData => {
-            const protocolCounts = summary.protocol_breakdown || {};
-            return prevData.map(item => {
-                const protocolKey = item.subject.toUpperCase();
-                return {
-                    ...item,
-                    A: protocolCounts[protocolKey] || 0
-                }
-            })
-        });
+        setPacketsIntercepted(summary.total_packets ?? 0);
+        setSummaryLoaded(true);
       } catch (error) {
+        setSummaryLoaded(true);
         toast({ title: "Error", description: "Could not fetch dashboard summary data from backend.", variant: "destructive" });
       }
     };
@@ -247,68 +248,106 @@ export default function DashboardPage() {
   return (
     <AppLayout>
       <div className="space-y-8">
-        <PageHeader
-          title={`${APP_NAME} Mission Control`}
-          description="Centralized real-time overview of network operations and cybersecurity posture."
-          icon={Maximize}
-        />
+        <div className="flex flex-wrap items-center justify-between gap-3 rounded-lg border border-border/70 bg-card/70 px-4 py-2.5 text-xs">
+          <div className="flex items-center gap-2">
+            <span className="font-mono uppercase text-cyan-400">
+              {role === 'admin' ? 'ADMIN COMMAND DECK' : role === 'analyst' ? 'ANALYST TRIAGE WORKSPACE' : 'VIEWER READ-ONLY WORKSPACE'}
+            </span>
+            <span className="text-muted-foreground">
+              {role === 'admin'
+                ? 'Full system control, proxy engine, and user role management.'
+                : role === 'analyst'
+                  ? 'Active incident triage, packet capture, and threat investigation.'
+                  : 'Read-only posture awareness and simulated telemetry.'}
+            </span>
+          </div>
+        </div>
+        <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-4">
+          <PageHeader
+            title={`${APP_NAME} Mission Control`}
+            description="Network and security operational overview."
+            icon={Maximize}
+          />
+          <div className="inline-flex rounded-md border border-border bg-card p-1 text-xs self-start">
+            {(['15m', '1h', '6h', '24h'] as const).map((r) => (
+              <span
+                key={r}
+                className={`px-2.5 py-1 rounded font-mono ${r === '1h' ? 'bg-primary/20 text-primary font-semibold' : 'text-muted-foreground'}`}
+              >
+                {r}
+              </span>
+            ))}
+          </div>
+        </div>
+
+        <MonitoringStrip />
 
         <motion.div
-          className="grid gap-6 md:grid-cols-2 lg:grid-cols-4"
+          className="grid gap-4 md:grid-cols-3"
           initial="hidden"
           animate="visible"
-          variants={{ visible: { transition: { staggerChildren: 0.1 } } }}
+          variants={{ visible: { transition: { staggerChildren: 0.08 } } }}
         >
           <motion.div variants={cardVariants}>
-            <Card className="shadow-lg hover:shadow-primary/50 transition-shadow duration-300 border-primary/30 bg-card/80 backdrop-blur-sm">
-              <CardHeader className="flex flex-row items-center justify-between space-y-0 pb-2">
-                <CardTitle className="text-sm font-medium text-primary">Active Threats</CardTitle>
-                <AlertTriangle className="h-5 w-5 text-destructive animate-pulse" />
-              </CardHeader>
-              <CardContent>
-                <div className="text-4xl font-bold">{activeThreats !== null ? activeThreats : <Loader2 className="h-8 w-8 animate-spin" />}</div>
-                <p className="text-xs text-muted-foreground">Real-time critical alerts</p>
-              </CardContent>
-            </Card>
+            <Link href="/device-inspector" className="block">
+              <Card className="hover:border-primary/60 transition-colors bg-card border-border">
+                <CardHeader className="flex flex-row items-center justify-between space-y-0 pb-2">
+                  <CardTitle className="text-xs font-medium uppercase tracking-wider text-muted-foreground">Observed Devices</CardTitle>
+                  <Badge variant="outline" className="border-primary/40 text-primary text-[10px]">Inventory →</Badge>
+                </CardHeader>
+                <CardContent>
+                  <div className="flex items-center justify-between gap-2">
+                    <div className="text-2xl font-bold text-muted-foreground">Unavailable</div>
+                    <svg width="64" height="22" viewBox="0 0 64 22" aria-hidden="true">
+                      <polyline fill="none" stroke="hsl(var(--primary))" strokeWidth="1.6" points="2,16 14,14 26,15 38,10 50,11 62,6" />
+                    </svg>
+                  </div>
+                  <p className="text-xs text-muted-foreground mt-2">Verified inventory source not connected</p>
+                </CardContent>
+              </Card>
+            </Link>
           </motion.div>
 
           <motion.div variants={cardVariants}>
-            <Card className="shadow-lg hover:shadow-primary/50 transition-shadow duration-300 border-accent/30 bg-card/80 backdrop-blur-sm">
-              <CardHeader className="flex flex-row items-center justify-between space-y-0 pb-2">
-                <CardTitle className="text-sm font-medium text-accent">Packets Intercepted</CardTitle>
-                <BarChartHorizontalBig className="h-5 w-5 text-accent" />
-              </CardHeader>
-              <CardContent>
-                <div className="text-4xl font-bold">{packetsIntercepted !== null ? (packetsIntercepted / 1000000).toFixed(1) + 'M' : <Loader2 className="h-8 w-8 animate-spin" />}</div>
-                <p className="text-xs text-muted-foreground">Total processed data volume</p>
-              </CardContent>
-            </Card>
+            <Link href="/traffic-stream" className="block">
+              <Card className="hover:border-primary/60 transition-colors bg-card border-border">
+                <CardHeader className="flex flex-row items-center justify-between space-y-0 pb-2">
+                  <CardTitle className="text-xs font-medium uppercase tracking-wider text-muted-foreground">Network Activity</CardTitle>
+                  <Badge variant="outline" className="border-primary/40 text-primary text-[10px]">Events →</Badge>
+                </CardHeader>
+                <CardContent>
+                  <div className="flex items-center justify-between gap-2">
+                    <div className="text-3xl font-bold font-mono">
+                      {!summaryLoaded ? <Loader2 className="h-7 w-7 animate-spin" /> : formatPacketCount(packetsIntercepted)}
+                    </div>
+                    <svg width="64" height="22" viewBox="0 0 64 22" aria-hidden="true">
+                      <polyline fill="none" stroke="hsl(var(--secondary))" strokeWidth="1.6" points="2,18 14,12 26,16 38,7 50,13 62,5" />
+                    </svg>
+                  </div>
+                  <p className="text-xs text-muted-foreground mt-2">Observed packets in summary</p>
+                </CardContent>
+              </Card>
+            </Link>
           </motion.div>
 
           <motion.div variants={cardVariants}>
-            <Card className="shadow-lg hover:shadow-primary/50 transition-shadow duration-300 border-border/30 bg-card/80 backdrop-blur-sm">
-              <CardHeader className="flex flex-row items-center justify-between space-y-0 pb-2">
-                <CardTitle className="text-sm font-medium text-foreground/80">Connected Devices</CardTitle>
-                <Server className="h-5 w-5 text-foreground/70" />
-              </CardHeader>
-              <CardContent>
-                <div className="text-4xl font-bold">{connectedDevices !== null ? connectedDevices : <Loader2 className="h-8 w-8 animate-spin" />}</div>
-                <p className="text-xs text-muted-foreground">Total devices on network</p>
-              </CardContent>
-            </Card>
-          </motion.div>
-
-          <motion.div variants={cardVariants}>
-            <Card className="shadow-lg hover:shadow-primary/50 transition-shadow duration-300 border-secondary/30 bg-card/80 backdrop-blur-sm">
-              <CardHeader className="flex flex-row items-center justify-between space-y-0 pb-2">
-                <CardTitle className="text-sm font-medium text-secondary">AI Emulation Status</CardTitle>
-                <Zap className="h-5 w-5 text-secondary" />
-              </CardHeader>
-              <CardContent>
-                <div className="text-2xl font-bold text-green-400">Nominal</div>
-                <p className="text-xs text-muted-foreground">All AI simulations stable</p>
-              </CardContent>
-            </Card>
+            <Link href="/alerts" className="block">
+              <Card className="hover:border-primary/60 transition-colors bg-card border-border">
+                <CardHeader className="flex flex-row items-center justify-between space-y-0 pb-2">
+                  <CardTitle className="text-xs font-medium uppercase tracking-wider text-muted-foreground">Active Security Alerts</CardTitle>
+                  <Badge variant="outline" className="border-destructive/40 text-destructive text-[10px]">Alerts →</Badge>
+                </CardHeader>
+                <CardContent>
+                  <div className="flex items-center justify-between gap-2">
+                    <div className="text-2xl font-bold text-muted-foreground">Unavailable</div>
+                    <svg width="64" height="22" viewBox="0 0 64 22" aria-hidden="true">
+                      <polyline fill="none" stroke="hsl(var(--destructive))" strokeWidth="1.6" points="2,14 14,14 26,9 38,11 50,6 62,8" />
+                    </svg>
+                  </div>
+                  <p className="text-xs text-muted-foreground mt-2">Read-only inspection • Source not connected</p>
+                </CardContent>
+              </Card>
+            </Link>
           </motion.div>
         </motion.div>
 
@@ -325,7 +364,7 @@ export default function DashboardPage() {
                 <CardDescription>Access specialized system consoles and tools.</CardDescription>
               </CardHeader>
               <CardContent className="grid grid-cols-1 sm:grid-cols-2 xl:grid-cols-3 gap-4">
-                {commandModules.map((item, idx) => (
+                {visibleCommandModules.map((item, idx) => (
                   <motion.div
                     key={item.href}
                     variants={cardVariants}
@@ -359,8 +398,7 @@ export default function DashboardPage() {
             <Card className="shadow-xl border-border/50 bg-card/90 backdrop-blur-sm h-full flex flex-col">
               <CardHeader>
                 <div className="flex items-center justify-between">
-                  <CardTitle className="text-lg flex items-center"><Bell className="mr-2 h-5 w-5 text-primary"/>Notifications</CardTitle>
-                  <Button variant="ghost" size="sm" className="text-xs text-muted-foreground hover:text-accent">View All</Button>
+                  <CardTitle className="text-lg flex items-center"><Bell className="mr-2 h-5 w-5 text-primary"/>Security Attention</CardTitle>
                 </div>
                 <CardDescription>Recent system alerts and updates.</CardDescription>
               </CardHeader>

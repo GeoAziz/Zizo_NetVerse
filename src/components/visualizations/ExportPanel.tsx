@@ -18,6 +18,12 @@ import {
 } from '@/components/ui/dialog';
 import { Badge } from '@/components/ui/badge';
 import {
+  Tooltip,
+  TooltipContent,
+  TooltipProvider,
+  TooltipTrigger,
+} from '@/components/ui/tooltip';
+import {
   Download,
   Video,
   Camera,
@@ -25,6 +31,7 @@ import {
   FileText,
   MoreVertical,
   AlertCircle,
+  Maximize2,
 } from 'lucide-react';
 import {
   exportDevices,
@@ -42,6 +49,7 @@ interface ExportPanelProps {
   threats?: any[];
   canvasRef?: HTMLCanvasElement | null;
   title?: string;
+  onToggleFullscreen?: () => void;
 }
 
 export function ExportPanel({
@@ -50,6 +58,7 @@ export function ExportPanel({
   threats,
   canvasRef,
   title = 'Export Data',
+  onToggleFullscreen,
 }: ExportPanelProps) {
   const [isRecording, setIsRecording] = useState(false);
   const recorderRef = useRef<CanvasRecorder | null>(null);
@@ -197,49 +206,98 @@ export function ExportPanel({
         </DropdownMenuContent>
       </DropdownMenu>
 
-      {/* Screenshot Button */}
-      <Button
-        variant="outline"
-        size="sm"
-        onClick={handleScreenshot}
-        disabled={!canvasRef}
-        className="gap-2"
-        title="Take screenshot of current visualization"
-      >
-        <Camera className="h-4 w-4" />
-      </Button>
+      {/* Accessible Icon Toolbar with Hover Tooltips */}
+      <TooltipProvider delayDuration={150}>
+        {/* Screenshot Button */}
+        <Tooltip>
+          <TooltipTrigger asChild>
+            <Button
+              type="button"
+              variant="outline"
+              size="sm"
+              onClick={handleScreenshot}
+              disabled={!canvasRef}
+              className="gap-2"
+              aria-label="Capture PNG snapshot"
+              title="Capture PNG snapshot"
+            >
+              <Camera className="h-4 w-4" />
+            </Button>
+          </TooltipTrigger>
+          <TooltipContent>Capture PNG Snapshot</TooltipContent>
+        </Tooltip>
 
-      {/* Recording Button */}
-      {isRecording ? (
-        <Button
-          variant="destructive"
-          size="sm"
-          onClick={handleStopRecording}
-          className="gap-2 animate-pulse"
-        >
-          <Video className="h-4 w-4" />
-          <span className="text-xs font-mono">{formatTime(recordingTime)}</span>
-        </Button>
-      ) : (
-        <Button
-          variant="outline"
-          size="sm"
-          onClick={handleStartRecording}
-          disabled={!canvasRef}
-          className="gap-2"
-          title="Record visualization"
-        >
-          <Video className="h-4 w-4" />
-        </Button>
-      )}
+        {/* Recording Button */}
+        <Tooltip>
+          <TooltipTrigger asChild>
+            {isRecording ? (
+              <Button
+                type="button"
+                variant="destructive"
+                size="sm"
+                onClick={handleStopRecording}
+                className="gap-2 animate-pulse"
+                aria-label="Stop WebM video recording"
+                title="Stop WebM video recording"
+              >
+                <Video className="h-4 w-4" />
+                <span className="text-xs font-mono">{formatTime(recordingTime)}</span>
+              </Button>
+            ) : (
+              <Button
+                type="button"
+                variant="outline"
+                size="sm"
+                onClick={handleStartRecording}
+                disabled={!canvasRef}
+                className="gap-2"
+                aria-label="Record 30fps WebM clip"
+                title="Record 30fps WebM clip"
+              >
+                <Video className="h-4 w-4" />
+              </Button>
+            )}
+          </TooltipTrigger>
+          <TooltipContent>{isRecording ? 'Stop Recording' : 'Record 30fps WebM Clip'}</TooltipContent>
+        </Tooltip>
 
-      {/* More Options */}
-      <DropdownMenu>
-        <DropdownMenuTrigger asChild>
-          <Button variant="ghost" size="sm">
-            <MoreVertical className="h-4 w-4" />
-          </Button>
-        </DropdownMenuTrigger>
+        {/* Optional Fullscreen Button */}
+        {onToggleFullscreen && (
+          <Tooltip>
+            <TooltipTrigger asChild>
+              <Button
+                type="button"
+                variant="outline"
+                size="sm"
+                onClick={onToggleFullscreen}
+                aria-label="Toggle fullscreen viewport"
+                title="Toggle fullscreen viewport"
+              >
+                <Maximize2 className="h-4 w-4" />
+              </Button>
+            </TooltipTrigger>
+            <TooltipContent>Toggle Fullscreen</TooltipContent>
+          </Tooltip>
+        )}
+
+        {/* More Options */}
+        <DropdownMenu>
+          <Tooltip>
+            <TooltipTrigger asChild>
+              <DropdownMenuTrigger asChild>
+                <Button
+                  type="button"
+                  variant="ghost"
+                  size="sm"
+                  aria-label="More export options and guide"
+                  title="More export options and guide"
+                >
+                  <MoreVertical className="h-4 w-4" />
+                </Button>
+              </DropdownMenuTrigger>
+            </TooltipTrigger>
+            <TooltipContent>Report &amp; Export Guide</TooltipContent>
+          </Tooltip>
         <DropdownMenuContent align="end" className="w-48">
           <DropdownMenuItem onClick={handleViewReport} disabled={!hasData} className="gap-2">
             <FileJson className="h-4 w-4" />
@@ -290,6 +348,7 @@ export function ExportPanel({
           </Dialog>
         </DropdownMenuContent>
       </DropdownMenu>
+      </TooltipProvider>
     </div>
   );
 }

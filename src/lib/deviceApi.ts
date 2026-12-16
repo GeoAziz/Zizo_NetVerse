@@ -101,7 +101,7 @@ export async function scanDevice(
 export async function getDevice(deviceId: string): Promise<{ status: string; device: Device }> {
   try {
     return await handleApiCall(
-      apiClient.get(`/device-manager/device/${deviceId}`),
+      apiClient.get(`/devices/${deviceId}`),
       `Failed to retrieve device ${deviceId}`
     );
   } catch (error) {

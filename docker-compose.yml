@@ -75,7 +75,7 @@ services:
       influxdb:
         condition: service_healthy
     volumes:
-      - ./src/backend:/app
+      - ../netverse-engine:/app
       - /app/__pycache__
     networks:
       - zizo-network

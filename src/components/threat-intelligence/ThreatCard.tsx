@@ -109,9 +109,9 @@ export default function ThreatCard({ threat, variants, custom }: ThreatCardProps
 
           <div className="text-xs text-muted-foreground space-y-1 pt-1">
             <p><strong>Status:</strong> <span className={threat.status === 'Active' ? 'text-destructive font-semibold' : threat.status === 'Mitigated' ? 'text-green-400 font-semibold' : 'text-yellow-400 font-semibold'}>{threat.status}</span></p>
-            <p><strong>First Seen:</strong> {new Date(threat.firstSeen).toLocaleDateString()} at {new Date(threat.firstSeen).toLocaleTimeString()}</p>
-            <p><strong>Last Seen:</strong> {new Date(threat.lastSeen).toLocaleDateString()} at {new Date(threat.lastSeen).toLocaleTimeString()}</p>
-            <p><strong>Affected Systems:</strong> {threat.affectedSystems.toLocaleString()}</p>
+            <p><strong>First Seen:</strong> {threat.firstSeen ? `${new Date(threat.firstSeen).toLocaleDateString()} at ${new Date(threat.firstSeen).toLocaleTimeString()}` : '—'}</p>
+            <p><strong>Last Seen:</strong> {threat.lastSeen ? `${new Date(threat.lastSeen).toLocaleDateString()} at ${new Date(threat.lastSeen).toLocaleTimeString()}` : '—'}</p>
+            <p><strong>Affected Systems:</strong> {threat.affectedSystems !== undefined && threat.affectedSystems !== null ? threat.affectedSystems.toLocaleString() : '—'}</p>
           </div>
 
           {threat.aiVerdict && (
@@ -176,9 +176,9 @@ export default function ThreatCard({ threat, variants, custom }: ThreatCardProps
                 <Separator className="my-3"/>
 
                 <div className="grid grid-cols-1 md:grid-cols-2 gap-x-4 gap-y-2">
-                  <p><strong>First Observed:</strong> {new Date(threat.firstSeen).toLocaleString()}</p>
-                  <p><strong>Last Observed:</strong> {new Date(threat.lastSeen).toLocaleString()}</p>
-                  <p><strong>Affected Systems Estimate:</strong> {threat.affectedSystems.toLocaleString()}</p>
+                  <p><strong>First Observed:</strong> {threat.firstSeen ? new Date(threat.firstSeen).toLocaleString() : '—'}</p>
+                  <p><strong>Last Observed:</strong> {threat.lastSeen ? new Date(threat.lastSeen).toLocaleString() : '—'}</p>
+                  <p><strong>Affected Systems Estimate:</strong> {threat.affectedSystems !== undefined && threat.affectedSystems !== null ? threat.affectedSystems.toLocaleString() : '—'}</p>
                   <p><strong>Unique ID:</strong> <span className="font-mono text-xs bg-muted p-1 rounded">{threat.id}</span></p>
                 </div>
 

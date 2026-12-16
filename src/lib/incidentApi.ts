@@ -132,3 +132,127 @@ export async function deleteIncident(incidentId: string): Promise<{ status: stri
     );
   }
 }
+
+
+// ============================================================================
+// Incident Management (Lifecycle, Queue, Timeline & Notes)
+// ============================================================================
+
+export type IncidentStatus =
+  | 'new'
+  | 'triaged'
+  | 'investigating'
+  | 'contained'
+  | 'resolved'
+  | 'closed';
+
+export type IncidentSeverity = 'low' | 'medium' | 'high' | 'critical';
+
+export interface TimelineEvent {
+  id: string;
+  timestamp: string;
+  actor: string;
+  event_type:
+    | 'created'
+    | 'status_change'
+    | 'assignment'
+    | 'severity_change'
+    | 'note'
+    | 'ai_report';
+  message: string;
+}
+
+export interface ManagedIncident {
+  id: string;
+  title: string;
+  description: string;
+  severity: IncidentSeverity;
+  status: IncidentStatus;
+  incident_type: string;
+  assignee: string | null;
+  affected_assets: string[];
+  threat_indicators: Array<{
+    indicator_type: string;
+    value: string;
+    severity: string;
+    confidence: number;
+    source?: string;
+  }>;
+  detection_method: string;
+  timeline: TimelineEvent[];
+  created_at: string;
+  updated_at: string;
+  resolved_at: string | null;
+}
+
+export interface CreateIncidentPayload {
+  title: string;
+  description?: string;
+  severity?: IncidentSeverity;
+  incident_type?: string;
+  assignee?: string | null;
+  affected_assets?: string[];
+  detection_method?: string;
+  actor?: string;
+}
+
+export interface UpdateIncidentPayload {
+  title?: string;
+  description?: string;
+  severity?: IncidentSeverity;
+  status?: IncidentStatus;
+  assignee?: string | null;
+  affected_assets?: string[];
+  actor?: string;
+}
+
+export async function fetchManagedIncidents(params?: {
+  status?: IncidentStatus;
+  severity?: IncidentSeverity;
+  assignee?: string;
+  search?: string;
+}): Promise<ManagedIncident[]> {
+  return handleApiCall(
+    apiClient.get('/incidents', { params }),
+    'Failed to fetch incidents'
+  );
+}
+
+export async function createManagedIncident(
+  payload: CreateIncidentPayload
+): Promise<ManagedIncident> {
+  return handleApiCall(
+    apiClient.post('/incidents', payload),
+    'Failed to create incident'
+  );
+}
+
+export async function fetchManagedIncident(
+  incidentId: string
+): Promise<ManagedIncident> {
+  return handleApiCall(
+    apiClient.get(`/incidents/${incidentId}`),
+    `Failed to fetch incident ${incidentId}`
+  );
+}
+
+export async function updateManagedIncident(
+  incidentId: string,
+  payload: UpdateIncidentPayload
+): Promise<ManagedIncident> {
+  return handleApiCall(
+    apiClient.patch(`/incidents/${incidentId}`, payload),
+    `Failed to update incident ${incidentId}`
+  );
+}
+
+export async function addManagedIncidentNote(
+  incidentId: string,
+  message: string,
+  actor = 'SOC Analyst'
+): Promise<ManagedIncident> {
+  return handleApiCall(
+    apiClient.post(`/incidents/${incidentId}/notes`, { message, actor }),
+    `Failed to add note to ${incidentId}`
+  );
+}

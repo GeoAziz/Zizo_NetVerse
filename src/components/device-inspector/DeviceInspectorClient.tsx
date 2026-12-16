@@ -8,6 +8,7 @@ import { Loader2, ShieldAlert, Power, Ban, Globe, Cpu } from 'lucide-react';
 import { useToast } from '@/hooks/use-toast';
 import { getDevice, controlDevice } from '@/lib/deviceApi';
 import { enrichIp } from '@/lib/enrichmentApi';
+import { useAuth } from '@/contexts/AuthContext';
 
 interface DeviceDetails {
   id: string;
@@ -22,6 +23,8 @@ interface DeviceDetails {
 
 export default function DeviceInspectorClient({ deviceId }: { deviceId: string }) {
   const { toast } = useToast();
+  const { role } = useAuth();
+  const isAdmin = role === 'admin';
   const [device, setDevice] = useState<DeviceDetails | null>(null);
   const [loading, setLoading] = useState(true);
   const [actionLoading, setActionLoading] = useState(false);
@@ -31,7 +34,7 @@ export default function DeviceInspectorClient({ deviceId }: { deviceId: string }
       setLoading(true);
       try {
         const response = await getDevice(deviceId);
-        const dev = response.device as DeviceDetails;
+        const dev = (response?.device || response) as DeviceDetails;
         if (dev && dev.ip) {
           try {
             const enrich = await enrichIp(dev.ip);

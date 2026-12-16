@@ -16,7 +16,7 @@ export default function WanViewPage() {
     <AppLayout>
       <div className="h-full flex flex-col">
         <PageHeader
-          title="WAN View - Global Traffic Monitor"
+          title="WAN View"
           description="Real-time 3D globe visualizing global packet travel, active connections, and threat hotspots with export capabilities."
           icon={Globe}
         />

@@ -78,17 +78,20 @@ export function downloadFile(content: string, filename: string, mimeType: string
  * Export devices data
  */
 export function exportDevices(devices: Map<string, any>): void {
-  const data = Array.from(devices.values()).map((d) => ({
-    id: d.id,
-    name: d.data.name,
-    ip: d.data.ip,
-    mac: d.data.mac,
-    status: d.data.status,
-    type: d.data.type,
-    threat_level: d.data.threat_level,
-    traffic_in_mbps: d.data.traffic_in,
-    traffic_out_mbps: d.data.traffic_out,
-  }));
+  const data = Array.from(devices.values()).map((d) => {
+    const dev = d?.data ?? d ?? {};
+    return {
+      id: d?.id ?? dev.id ?? '',
+      name: dev.name ?? '',
+      ip: dev.ip ?? '',
+      mac: dev.mac ?? '',
+      status: dev.status ?? '',
+      type: dev.type ?? '',
+      threat_level: dev.threat_level ?? '',
+      traffic_in_mbps: dev.traffic_in ?? 0,
+      traffic_out_mbps: dev.traffic_out ?? 0,
+    };
+  });
 
   const timestamp = new Date().toISOString().slice(0, 19).replace(/:/g, '-');
   exportVisualizationData(data, 'csv', `devices-export-${timestamp}.csv`);
@@ -98,16 +101,20 @@ export function exportDevices(devices: Map<string, any>): void {
  * Export traffic data
  */
 export function exportTraffic(traffic: any[]): void {
-  const data = traffic.map((t) => ({
-    id: t.id,
-    source_ip: t.source.source_ip,
-    source_country: t.source.source_country,
-    dest_ip: t.source.dest_ip,
-    dest_country: t.source.dest_country,
-    protocol: t.source.protocol,
-    bytes: t.source.bytes,
-    threat_score: t.source.threat_score,
-  }));
+  const data = traffic.map((t, idx) => {
+    const src = t?.source ?? t ?? {};
+    return {
+      id: t?.id ?? src.id ?? `${src.source_id ?? 'src'}-${src.target_id ?? idx}`,
+      source: src.source_ip ?? src.source_id ?? '',
+      source_country: src.source_country ?? 'LAN',
+      destination: src.dest_ip ?? src.target_id ?? '',
+      dest_country: src.dest_country ?? 'LAN',
+      protocol: src.protocol ?? 'TCP',
+      bandwidth_or_bytes: src.bytes ?? src.bandwidth ?? 0,
+      packets: src.packets ?? '',
+      status_or_threat: src.threat_score ?? src.status ?? '',
+    };
+  });
 
   const timestamp = new Date().toISOString().slice(0, 19).replace(/:/g, '-');
   exportVisualizationData(data, 'csv', `traffic-export-${timestamp}.csv`);
@@ -117,17 +124,25 @@ export function exportTraffic(traffic: any[]): void {
  * Export threat events
  */
 export function exportThreats(threats: any[]): void {
-  const data = threats.map((t) => ({
-    id: t.id,
-    type: t.data.type,
-    severity: t.data.severity,
-    source_ip: t.data.source_ip,
-    source_country: t.data.source_country,
-    target_ip: t.data.target_ip,
-    target_country: t.data.target_country,
-    description: t.data.description,
-    timestamp: new Date(t.data.timestamp * 1000).toISOString(),
-  }));
+  const data = threats.map((t) => {
+    const thr = t?.data ?? t ?? {};
+    const rawTs = thr.timestamp;
+    const isoTs =
+      typeof rawTs === 'number'
+        ? new Date(rawTs > 1e12 ? rawTs : rawTs * 1000).toISOString()
+        : rawTs || new Date().toISOString();
+    return {
+      id: t?.id ?? thr.id ?? '',
+      type: thr.type ?? 'endpoint_threat',
+      severity: thr.severity ?? thr.threat_level ?? 'unknown',
+      source_ip: thr.source_ip ?? thr.ip ?? '',
+      source_country: thr.source_country ?? 'LAN',
+      target_ip: thr.target_ip ?? '',
+      target_country: thr.target_country ?? '',
+      description: thr.description ?? thr.name ?? '',
+      timestamp: isoTs,
+    };
+  });
 
   const timestamp = new Date().toISOString().slice(0, 19).replace(/:/g, '-');
   exportVisualizationData(data, 'csv', `threats-export-${timestamp}.csv`);
@@ -267,7 +282,11 @@ Total Devices: ${data.devices ? data.devices.size : 0}
     };
 
     data.devices.forEach((d) => {
-      devicesByStatus[d.data.status as keyof typeof devicesByStatus]++;
+      const dev = d?.data ?? d;
+      const st = dev?.status as keyof typeof devicesByStatus;
+      if (st && st in devicesByStatus) {
+        devicesByStatus[st]++;
+      }
     });
 
     report += `Online: ${devicesByStatus.online}
@@ -303,7 +322,11 @@ Total Threats: ${data.threats ? data.threats.length : 0}
     const threatsBySeverity = { critical: 0, high: 0, medium: 0, low: 0 };
 
     data.threats.forEach((t) => {
-      threatsBySeverity[t.data.severity as keyof typeof threatsBySeverity]++;
+      const thr = t?.data ?? t;
+      const sev = (thr?.severity ?? thr?.threat_level) as keyof typeof threatsBySeverity;
+      if (sev && sev in threatsBySeverity) {
+        threatsBySeverity[sev]++;
+      }
     });
 
     report += `Critical: ${threatsBySeverity.critical}

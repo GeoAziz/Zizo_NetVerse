@@ -107,9 +107,10 @@ export default function ThreatIntelligenceClient() {
   }, []);
 
   const filteredThreats = threats.filter(threat => {
-    const matchesSearch = threat.name.toLowerCase().includes(searchTerm.toLowerCase()) ||
-                          threat.description.toLowerCase().includes(searchTerm.toLowerCase()) ||
-                          (threat.aiVerdict && threat.aiVerdict.toLowerCase().includes(searchTerm.toLowerCase()));
+    const query = searchTerm.toLowerCase();
+    const matchesSearch = (threat.name?.toLowerCase().includes(query) ?? false) ||
+                          (threat.description?.toLowerCase().includes(query) ?? false) ||
+                          (threat.aiVerdict?.toLowerCase().includes(query) ?? false);
     const matchesSeverity = severityFilter === 'all' || threat.severity === severityFilter;
     const matchesStatus = statusFilter === 'all' || threat.status === statusFilter;
     return matchesSearch && matchesSeverity && matchesStatus;

@@ -10,7 +10,7 @@ export default function DeviceInspectorPage() {
     <AppLayout>
       <div>
         <PageHeader
-          title="Device Inspector"
+          title="Devices"
           description="Detailed dossier and management controls for network devices."
           icon={Cpu}
         />

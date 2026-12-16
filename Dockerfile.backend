@@ -18,13 +18,13 @@ RUN apt-get update && apt-get install -y \
 RUN pip install --no-cache-dir --upgrade pip setuptools wheel
 
 # Copy requirements
-COPY src/backend/requirements.txt ./requirements.txt
+COPY ../netverse-engine/requirements.txt ./requirements.txt
 
 # Install Python dependencies
 RUN pip install --no-cache-dir -r requirements.txt
 
 # Copy backend application
-COPY src/backend/ ./
+COPY ../netverse-engine/ ./
 
 # Create non-root user
 RUN useradd -m -u 1001 appuser && chown -R appuser:appuser /app

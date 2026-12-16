@@ -1,0 +1,2058 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1.0" />
+<title>Zizo_NetVerse — SOC Analyst Workstation</title>
+<meta name="color-scheme" content="light dark" />
+<script>
+try {
+  const saved = localStorage.getItem('znv_color_scheme');
+  if (saved === 'light' || saved === 'dark') {
+    document.querySelector('meta[name="color-scheme"]').content = saved;
+  }
+} catch {}
+</script>
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'unsafe-inline'; style-src 'unsafe-inline'; img-src 'self' data:; connect-src 'none'; object-src 'none'; base-uri 'none'; form-action 'none';" />
+<style>
+:root {
+  color-scheme: light dark;
+  --bg-canvas: light-dark(#eef2f7, #090b10);
+  --bg-panel: light-dark(#ffffff, #0f131b);
+  --bg-elevated: light-dark(#f1f5f9, #161c28);
+  --bg-hover: light-dark(#e2e8f0, #1d2535);
+  --border: light-dark(rgba(15, 23, 42, 0.12), rgba(255, 255, 255, 0.08));
+  --border-strong: light-dark(rgba(15, 23, 42, 0.22), rgba(255, 255, 255, 0.16));
+  --shadow: light-dark(0 2px 10px rgba(15, 23, 42, 0.08), 0 4px 18px rgba(3, 8, 16, 0.45));
+  --inner-highlight: light-dark(inset 0 1px 0 rgba(255, 255, 255, 0.6), inset 0 1px 0 rgba(255, 255, 255, 0.05));
+
+  --text-primary: light-dark(#0f172a, #f8fafc);
+  --text-secondary: light-dark(#334155, #94a3b8);
+  --text-muted: light-dark(#475569, #7b8ba1);
+
+  --cyan: light-dark(#0e7490, #22d3ee);
+  --cyan-dim: light-dark(rgba(14, 116, 144, 0.12), rgba(34, 211, 238, 0.13));
+  --green: light-dark(#15803d, #10b981);
+  --green-dim: light-dark(rgba(21, 128, 61, 0.12), rgba(16, 185, 129, 0.14));
+  --amber: light-dark(#92400e, #f59e0b);
+  --amber-dim: light-dark(rgba(146, 64, 14, 0.12), rgba(245, 158, 11, 0.14));
+  --orange: light-dark(#c2410c, #f97316);
+  --red: light-dark(#b91c1c, #ef4444);
+  --red-dim: light-dark(rgba(185, 28, 28, 0.12), rgba(239, 68, 68, 0.15));
+  --indigo: light-dark(#3730a3, #818cf8);
+  --indigo-dim: light-dark(rgba(55, 48, 163, 0.12), rgba(129, 140, 248, 0.14));
+
+  --font-sans: 'Inter', -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif;
+  --font-mono: 'JetBrains Mono', ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace;
+  accent-color: var(--cyan);
+}
+:root:has(> head > meta[name="color-scheme"][content="dark"]) { color-scheme: dark; }
+:root:has(> head > meta[name="color-scheme"][content="light"]) { color-scheme: light; }
+
+* { box-sizing: border-box; }
+body {
+  margin: 0;
+  background: var(--bg-canvas);
+  color: var(--text-primary);
+  font-family: var(--font-sans);
+  font-size: 13px;
+  line-height: 1.5;
+  font-variant-numeric: tabular-nums;
+  -webkit-font-smoothing: antialiased;
+}
+button, input, select, textarea { font-family: inherit; font-size: inherit; color: inherit; }
+:focus-visible { outline: 2px solid var(--cyan); outline-offset: 2px; }
+.visually-hidden {
+  position: absolute; width: 1px; height: 1px; padding: 0; margin: -1px;
+  overflow: hidden; clip: rect(0, 0, 0, 0); white-space: nowrap; border: 0;
+}
+.skip-link:focus {
+  position: fixed; top: 8px; left: 8px; z-index: 100; width: auto; height: auto;
+  clip: auto; margin: 0; padding: 8px 14px; border-radius: 6px;
+  background: var(--bg-panel); border: 2px solid var(--cyan); color: var(--text-primary);
+  font-weight: 600; text-decoration: none;
+}
+.mono { font-family: var(--font-mono); font-size: 12px; font-variant-numeric: tabular-nums; }
+.muted { color: var(--text-secondary); }
+.dim { color: var(--text-muted); }
+.ico {
+  width: 15px; height: 15px; flex-shrink: 0; stroke: currentColor; fill: none;
+  stroke-width: 1.9; stroke-linecap: round; stroke-linejoin: round;
+}
+
+/* Layout Shell */
+.app-shell { display: flex; min-height: 100vh; }
+.sidebar {
+  width: 244px; flex-shrink: 0; background: var(--bg-panel); border-right: 1px solid var(--border);
+  display: flex; flex-direction: column; padding: 14px 10px; gap: 2px;
+}
+.brand {
+  padding: 6px 10px 14px; border-bottom: 1px solid var(--border); margin-bottom: 6px;
+  display: flex; align-items: center; gap: 10px;
+}
+.brand-mark {
+  width: 32px; height: 32px; border-radius: 8px; background: var(--cyan-dim);
+  border: 1px solid var(--cyan); display: grid; place-items: center;
+  color: var(--cyan); font-weight: 800; font-family: var(--font-mono); flex-shrink: 0;
+}
+.brand-title { font-weight: 700; font-size: 14px; letter-spacing: 0.2px; }
+.brand-sub { font-size: 11px; color: var(--text-muted); }
+.nav-group {
+  font-size: 10.5px; text-transform: uppercase; letter-spacing: 0.7px;
+  color: var(--text-muted); padding: 10px 10px 4px; font-weight: 700;
+}
+.nav-btn {
+  display: flex; align-items: center; justify-content: space-between; width: 100%; min-height: 36px;
+  background: transparent; border: 1px solid transparent; border-radius: 7px;
+  padding: 6px 10px; text-align: left; cursor: pointer; color: var(--text-secondary);
+  font-weight: 500; transition: background 120ms ease, color 120ms ease;
+}
+.nav-btn:hover { background: var(--bg-hover); color: var(--text-primary); }
+.nav-btn[aria-current="page"] {
+  background: var(--cyan-dim); border-color: rgba(34, 211, 238, 0.35);
+  color: var(--cyan); font-weight: 600; box-shadow: inset 3px 0 0 var(--cyan);
+}
+.nav-left { display: flex; align-items: center; gap: 9px; }
+.nav-badge {
+  font-size: 11px; font-family: var(--font-mono); padding: 1px 7px; border-radius: 999px;
+  background: var(--bg-elevated); color: var(--text-secondary);
+}
+
+.main-wrap { flex: 1; display: flex; flex-direction: column; min-width: 0; }
+.topbar {
+  min-height: 56px; background: var(--bg-panel); border-bottom: 1px solid var(--border);
+  display: flex; align-items: center; justify-content: space-between;
+  padding: 8px 20px; gap: 12px; flex-wrap: wrap;
+}
+.topbar-left, .topbar-right { display: flex; align-items: center; gap: 10px; flex-wrap: wrap; }
+.cmd-trigger {
+  display: flex; align-items: center; justify-content: space-between; gap: 12px;
+  width: 290px; max-width: 100%; background: var(--bg-canvas);
+  border: 1px solid var(--border-strong); border-radius: 7px;
+  padding: 6px 12px; color: var(--text-muted); cursor: pointer; font-size: 12.5px;
+}
+.cmd-trigger:hover { border-color: var(--cyan); color: var(--text-secondary); }
+.kbd {
+  font-family: var(--font-mono); font-size: 10.5px; padding: 1px 5px;
+  border: 1px solid var(--border-strong); border-radius: 4px; color: var(--text-secondary);
+}
+@keyframes pulse-ring {
+  0% { transform: scale(0.95); box-shadow: 0 0 0 0 rgba(16, 185, 129, 0.65); }
+  70% { transform: scale(1); box-shadow: 0 0 0 6px rgba(16, 185, 129, 0); }
+  100% { transform: scale(0.95); box-shadow: 0 0 0 0 rgba(16, 185, 129, 0); }
+}
+.live-pill {
+  display: inline-flex; align-items: center; gap: 6px; font-size: 11px; font-family: var(--font-mono);
+  padding: 3px 9px; border-radius: 999px; border: 1px solid var(--border); background: var(--bg-elevated);
+}
+.pulse-dot {
+  width: 7px; height: 7px; border-radius: 50%; background: var(--green);
+  display: inline-block; animation: pulse-ring 2s infinite;
+}
+.pulse-dot.paused { background: var(--amber); animation: none; }
+.poc-pill {
+  font-size: 11px; font-family: var(--font-mono); padding: 3px 8px; border-radius: 999px;
+  background: var(--amber-dim); color: var(--amber); border: 1px solid var(--amber);
+}
+
+.content { padding: 20px; flex: 1; max-width: 1460px; width: 100%; margin: 0 auto; }
+.page-head { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 12px; margin-bottom: 16px; }
+.page-head h1 { margin: 0; font-size: 19px; letter-spacing: -0.2px; }
+.grid-4 { display: grid; grid-template-columns: repeat(auto-fit, minmax(200px, 1fr)); gap: 14px; margin-bottom: 16px; }
+.grid-2 { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(340px, 100%), 1fr)); gap: 16px; margin-bottom: 16px; }
+.split-pane { display: grid; grid-template-columns: 1.25fr 1fr; gap: 16px; align-items: start; }
+@media (max-width: 1100px) { .split-pane { grid-template-columns: 1fr; } }
+
+/* Cards & Banners */
+.card {
+  background: var(--bg-panel); border: 1px solid var(--border); border-radius: 10px;
+  padding: 16px; box-shadow: var(--shadow), var(--inner-highlight);
+}
+.kpi-card {
+  cursor: pointer; transition: transform 140ms ease, border-color 140ms ease;
+  border-left: 3px solid var(--cyan); text-align: left; width: 100%;
+}
+.kpi-card:hover { transform: translateY(-1px); border-color: var(--border-strong); }
+.kpi-card.crit { border-left-color: var(--red); }
+.kpi-card.warn { border-left-color: var(--amber); }
+.kpi-card.ok { border-left-color: var(--green); }
+.kpi-top { display: flex; align-items: center; justify-content: space-between; color: var(--text-muted); font-size: 11px; text-transform: uppercase; letter-spacing: 0.5px; }
+.kpi-val { font-size: 26px; font-weight: 700; margin-top: 6px; letter-spacing: -0.5px; }
+.kpi-sub { font-size: 11.5px; color: var(--text-muted); margin-top: 4px; }
+
+.posture-banner {
+  display: flex; align-items: center; justify-content: space-between; flex-wrap: wrap; gap: 12px;
+  padding: 14px 18px; border-radius: 10px; border: 1px solid var(--border); margin-bottom: 16px;
+}
+.posture-banner.crit {
+  background: radial-gradient(circle at 10% 50%, rgba(239, 68, 68, 0.16), var(--bg-panel) 60%);
+  border-color: rgba(239, 68, 68, 0.35);
+}
+.posture-banner.ok {
+  background: radial-gradient(circle at 10% 50%, rgba(16, 185, 129, 0.14), var(--bg-panel) 60%);
+  border-color: rgba(16, 185, 129, 0.35);
+}
+
+/* Controls & Inputs */
+.toolbar { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; margin-bottom: 14px; }
+.field-label { display: block; font-size: 12px; color: var(--text-secondary); margin-bottom: 4px; font-weight: 600; }
+.input, .select, .textarea {
+  background: var(--bg-canvas); border: 1px solid var(--border-strong); border-radius: 6px;
+  padding: 7px 10px; color: var(--text-primary); min-height: 36px; font-size: 12.5px;
+}
+.input-full { width: 100%; }
+.textarea { width: 100%; min-height: 76px; resize: vertical; }
+.field-err { color: var(--red); font-size: 11.5px; margin-top: 4px; min-height: 16px; }
+
+.btn {
+  display: inline-flex; align-items: center; gap: 6px;
+  background: var(--bg-elevated); border: 1px solid var(--border-strong); border-radius: 6px;
+  padding: 6px 12px; cursor: pointer; font-weight: 500; min-height: 34px; font-size: 12.5px;
+  transition: background 120ms ease, border-color 120ms ease;
+}
+.btn:hover:not(:disabled) { background: var(--bg-hover); }
+.btn:disabled { opacity: 0.45; cursor: not-allowed; }
+.btn-primary { background: var(--cyan-dim); border-color: var(--cyan); color: var(--cyan); }
+.btn-danger { background: var(--red-dim); border-color: var(--red); color: var(--red); }
+.btn-success { background: var(--green-dim); border-color: var(--green); color: var(--green); }
+.btn-sm { padding: 4px 10px; font-size: 12px; min-height: 30px; }
+
+/* Semantics: Severity & Status */
+.badge { display: inline-block; font-size: 11px; font-weight: 600; padding: 2px 8px; border-radius: 999px; text-transform: uppercase; }
+.sev-critical { background: var(--red-dim); color: var(--red); }
+.sev-high { background: var(--amber-dim); color: var(--amber); }
+.sev-medium { background: var(--indigo-dim); color: var(--indigo); }
+.sev-low, .sev-info { background: var(--cyan-dim); color: var(--cyan); }
+.st-open, .st-active, .st-blocked, .st-isolated { background: var(--red-dim); color: var(--red); }
+.st-investigating, .st-acknowledged, .st-contained { background: var(--amber-dim); color: var(--amber); }
+.st-resolved, .st-closed, .st-online, .st-enabled, .st-normal { background: var(--green-dim); color: var(--green); }
+.st-disabled, .st-offline { background: var(--bg-elevated); color: var(--text-muted); }
+
+/* Tables */
+.table-wrap {
+  overflow: auto; max-inline-size: 100%; max-block-size: min(560px, 72vh);
+  container-type: inline-size;
+}
+table { width: 100%; border-collapse: separate; border-spacing: 0; font-size: 12.5px; }
+th, td { text-align: left; padding: 9px 10px; border-bottom: 1px solid var(--border); vertical-align: middle; }
+thead th {
+  position: sticky; inset-block-start: 0; z-index: 1; background: var(--bg-panel);
+  font-size: 11px; text-transform: uppercase; letter-spacing: 0.04em; color: var(--text-muted); font-weight: 600;
+}
+tbody tr:hover td { background: var(--bg-elevated); }
+tbody tr.selectable { cursor: pointer; }
+tbody tr.selected-row td { background: var(--cyan-dim); }
+
+/* Chips, KV, Timeline, Tabs */
+.chip {
+  display: inline-flex; align-items: center; gap: 5px; font-family: var(--font-mono); font-size: 11.5px;
+  padding: 3px 8px; border-radius: 6px; background: var(--bg-elevated); border: 1px solid var(--border);
+  cursor: pointer; color: var(--cyan);
+}
+.chip:hover { border-color: var(--cyan); background: var(--cyan-dim); }
+.kv-grid { display: grid; grid-template-columns: 110px 1fr; gap: 8px 12px; margin: 12px 0; font-size: 12.5px; }
+.kv-k { color: var(--text-muted); font-weight: 600; }
+.tabs { display: flex; gap: 6px; border-bottom: 1px solid var(--border); margin: 12px 0; padding-bottom: 8px; }
+.tab-btn { background: transparent; border: 1px solid transparent; border-radius: 6px; padding: 5px 10px; cursor: pointer; color: var(--text-secondary); font-size: 12.5px; }
+.tab-btn.active { background: var(--cyan-dim); border-color: var(--cyan); color: var(--cyan); font-weight: 600; }
+.timeline { border-left: 2px solid var(--border-strong); margin: 8px 0 12px 6px; padding-left: 14px; display: flex; flex-direction: column; gap: 10px; }
+.tl-item { position: relative; font-size: 12px; }
+.tl-item::before { content: ''; position: absolute; left: -19px; top: 5px; width: 8px; height: 8px; border-radius: 50%; background: var(--cyan); }
+.attn-item {
+  display: flex; align-items: center; justify-content: space-between; gap: 10px;
+  padding: 10px; border: 1px solid var(--border); border-radius: 8px;
+  background: var(--bg-elevated); margin-bottom: 8px;
+}
+.bar-track { height: 7px; background: var(--bg-elevated); border-radius: 999px; overflow: hidden; margin-top: 4px; }
+.bar-fill { height: 100%; border-radius: 999px; }
+
+/* Native Top-Layer Dialogs (Modals & Drawers) */
+dialog {
+  border: 1px solid var(--border-strong);
+  background: var(--bg-panel);
+  color: var(--text-primary);
+  padding: 20px;
+  box-shadow: 0 20px 48px rgba(0, 0, 0, 0.65);
+}
+dialog:modal { overscroll-behavior: contain; }
+dialog::backdrop {
+  background: rgba(0, 0, 0, 0.62);
+  backdrop-filter: blur(3px);
+  overflow: hidden;
+  overscroll-behavior: contain;
+}
+dialog.modal-dialog {
+  width: min(480px, 92vw);
+  max-height: 90dvh;
+  border-radius: 10px;
+  overflow-y: auto;
+}
+dialog.drawer-dialog {
+  margin: 0 0 0 auto;
+  width: min(500px, 100vw);
+  height: 100dvh;
+  max-height: 100dvh;
+  border-radius: 0;
+  border-left: 1px solid var(--border-strong);
+  overflow-y: auto;
+}
+.dialog-head {
+  display: flex; justify-content: space-between; align-items: center; gap: 12px;
+  margin-bottom: 14px; padding-bottom: 10px; border-bottom: 1px solid var(--border);
+}
+.dialog-head h1 { margin: 0; font-size: 16px; }
+.cmd-list { margin-top: 10px; display: flex; flex-direction: column; gap: 6px; }
+.cmd-item { justify-content: space-between; width: 100%; text-align: left; }
+
+/* Floating Bulk Bar & Toasts */
+.bulk-bar {
+  position: fixed; bottom: 20px; left: 50%; transform: translateX(-50%);
+  background: var(--bg-elevated); border: 1px solid var(--cyan);
+  border-radius: 999px; padding: 8px 16px;
+  display: flex; align-items: center; gap: 10px;
+  box-shadow: 0 12px 32px rgba(0, 0, 0, 0.55); z-index: 40;
+}
+#toast-root { position: fixed; bottom: 18px; right: 18px; z-index: 90; display: flex; flex-direction: column; gap: 8px; }
+.toast {
+  background: var(--bg-elevated); border: 1px solid var(--cyan); color: var(--text-primary);
+  padding: 10px 14px; border-radius: 8px; box-shadow: var(--shadow);
+  display: flex; align-items: center; gap: 10px; font-size: 12.5px;
+}
+
+@media (max-width: 860px) {
+  .app-shell { flex-direction: column; }
+  .sidebar { width: 100%; flex-direction: row; overflow-x: auto; border-right: none; border-bottom: 1px solid var(--border); padding: 8px; }
+  .brand, .nav-group { display: none; }
+  .nav-btn { white-space: nowrap; width: auto; }
+  .cmd-trigger { width: 100%; }
+}
+</style>
+</head>
+<body>
+<a href="#main-content" class="skip-link visually-hidden">Skip to main content</a>
+<div id="app"></div>
+<dialog id="inspector-dialog" class="drawer-dialog" closedby="any" aria-labelledby="inspector-title"></dialog>
+<dialog id="action-dialog" class="modal-dialog" closedby="any" aria-labelledby="action-modal-title"></dialog>
+<dialog id="cmd-dialog" class="modal-dialog" closedby="any" aria-labelledby="cmd-modal-title"></dialog>
+<div id="bulk-root" aria-live="polite"></div>
+<div id="toast-root" aria-live="polite"></div>
+
+<script>
+const STORAGE_KEY = 'znv_analyst_poc_v3';
+const PROTECTED_IPS = new Set(['127.0.0.1', '0.0.0.0', '255.255.255.255', '192.168.1.1', '::1']);
+let hoverTraffic = false;
+
+const ICONS = {
+  overview: '<path d="M3 13h8V3H3v10zm0 8h8v-6H3v6zm10 0h8V11h-8v10zm0-18v6h8V3h-8z"/>',
+  alerts: '<path d="M10.29 3.86L1.82 18a2 2 0 0 0 1.71 3h16.94a2 2 0 0 0 1.71-3L13.71 3.86a2 2 0 0 0-3.42 0z"/><line x1="12" y1="9" x2="12" y2="13"/><line x1="12" y1="17" x2="12.01" y2="17"/>',
+  incidents: '<circle cx="12" cy="12" r="10"/><line x1="12" y1="8" x2="12" y2="12"/><line x1="12" y1="16" x2="12.01" y2="16"/>',
+  investigations: '<circle cx="11" cy="11" r="8"/><line x1="21" y1="21" x2="16.65" y2="16.65"/>',
+  traffic: '<polyline points="22 12 18 12 15 21 9 3 6 12 2 12"/>',
+  firewall: '<path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10z"/>',
+  devices: '<rect x="2" y="3" width="20" height="14" rx="2"/><line x1="8" y1="21" x2="16" y2="21"/><line x1="12" y1="17" x2="12" y2="21"/>',
+  intel: '<circle cx="12" cy="12" r="10"/><line x1="2" y1="12" x2="22" y2="12"/><path d="M12 2a15.3 15.3 0 0 1 4 10 15.3 15.3 0 0 1-4 10 15.3 15.3 0 0 1-4-10 15.3 15.3 0 0 1 4-10z"/>',
+  ailab: '<polygon points="12 2 15.09 8.26 22 9.27 17 14.14 18.18 21.02 12 17.77 5.82 21.02 7 14.14 2 9.27 8.91 8.26 12 2"/>',
+  audit: '<path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"/><polyline points="14 2 14 8 20 8"/>',
+  account: '<path d="M20 21v-2a4 4 0 0 0-4-4H8a4 4 0 0 0-4 4v2"/><circle cx="12" cy="7" r="4"/>',
+  sun: '<circle cx="12" cy="12" r="5"/><line x1="12" y1="1" x2="12" y2="3"/><line x1="12" y1="21" x2="12" y2="23"/>',
+  bell: '<path d="M18 8A6 6 0 0 0 6 8c0 7-3 9-3 9h18s-3-2-3-9"/><path d="M13.73 21a2 2 0 0 1-3.46 0"/>'
+};
+
+function ico(name) {
+  return `<svg class="ico" viewBox="0 0 24 24" aria-hidden="true">${ICONS[name] || ''}</svg>`;
+}
+
+function esc(s) {
+  return String(s ?? '').replace(/[&<>"']/g, c => ({
+    '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;'
+  }[c]));
+}
+
+function isValidIpOrCidr(val) {
+  return /^(25[0-5]|2[0-4]\d|1?\d?\d)(\.(25[0-5]|2[0-4]\d|1?\d?\d)){3}(\/([0-9]|[1-2][0-9]|3[0-2]))?$/.test((val || '').trim());
+}
+
+function isProtectedIp(ip) {
+  const clean = (ip || '').trim();
+  return !clean || PROTECTED_IPS.has(clean) || clean.startsWith('169.254.');
+}
+
+function createSeedState() {
+  return {
+    view: 'overview',
+    activeAlertId: 'ALT-1007',
+    analystName: 'analyst@zizo.sec',
+    trafficRunning: true,
+    selectedAlerts: [],
+    playbookSteps: [],
+    seq: { INC: 202, INV: 302, FW: 2, AUD: 2 },
+    filters: {
+      alertSearch: '', alertSev: 'all', alertStatus: 'all', alertSort: 'sla',
+      trafficSearch: '', trafficProto: 'all', intelSearch: '', auditSearch: ''
+    },
+    alerts: [
+      { id: 'ALT-1007', title: 'PowerShell Encoded Command', severity: 'critical', status: 'open', verdict: null, verdictNote: '', sourceIp: '192.168.1.42', destIp: '192.168.1.25', deviceId: 'DEV-02', host: 'WKSTN-FIN-02', protocol: 'TCP', port: 5985, mitre: 'T1059.001 · Execution', slaSec: 480, count: 14, conf: 96, time: '2026-12-13T17:02:11Z', summary: 'WinRM remote execution with base64 payload.', incidentId: 'INC-201' },
+      { id: 'ALT-1005', title: 'SMB Lateral Movement Attempt', severity: 'critical', status: 'open', verdict: null, verdictNote: '', sourceIp: '192.168.1.42', destIp: '192.168.1.25', deviceId: 'DEV-02', host: 'WKSTN-FIN-02', protocol: 'TCP', port: 445, mitre: 'T1021.002 · Lateral Movement', slaSec: 660, count: 48, conf: 94, time: '2026-12-13T17:04:02Z', summary: 'Admin share enumeration from finance workstation toward DC-CORP-01.', incidentId: 'INC-201' },
+      { id: 'ALT-1003', title: 'Outbound C2 Beacon Pattern', severity: 'high', status: 'acknowledged', verdict: null, verdictNote: '', sourceIp: '192.168.1.42', destIp: '91.92.240.15', deviceId: 'DEV-02', host: 'WKSTN-FIN-02', protocol: 'TCP', port: 443, mitre: 'T1071.001 · C2', slaSec: 1320, count: 31, conf: 91, time: '2026-12-13T17:05:19Z', summary: 'Periodic 60s TLS beacons to known C2 infrastructure (cdn-update-sync.xyz).', incidentId: 'INC-201' },
+      { id: 'ALT-1002', title: 'Suspicious DNS Tunneling', severity: 'medium', status: 'open', verdict: null, verdictNote: '', sourceIp: '192.168.1.42', destIp: '45.155.205.91', deviceId: 'DEV-02', host: 'WKSTN-FIN-02', protocol: 'UDP', port: 53, mitre: 'T1071.004 · Exfil/C2', slaSec: 2700, count: 19, conf: 84, time: '2026-12-13T17:06:00Z', summary: 'High-entropy TXT queries to unverified external resolver.', incidentId: 'INC-201' },
+      { id: 'ALT-1001', title: 'SSH Brute Force Burst', severity: 'critical', status: 'open', verdict: null, verdictNote: '', sourceIp: '185.220.101.4', destIp: '192.168.1.10', deviceId: 'DEV-01', host: 'SRV-AUTH-01', protocol: 'TCP', port: 22, mitre: 'T1110 · Credential Access', slaSec: 900, count: 48, conf: 93, time: '2026-12-13T17:01:11Z', summary: '48 failed SSH auth attempts in 30s from Tor exit node.', incidentId: null },
+      { id: 'ALT-1006', title: 'Unusual SQL Bulk Export', severity: 'medium', status: 'open', verdict: null, verdictNote: '', sourceIp: '192.168.1.55', destIp: '192.168.1.30', deviceId: 'DEV-05', host: 'DB-PROD-01', protocol: 'TCP', port: 5432, mitre: 'T1005 · Collection', slaSec: 3120, count: 6, conf: 78, time: '2026-12-13T14:15:00Z', summary: 'Large query result transferred outside backup window.', incidentId: null },
+      { id: 'ALT-1004', title: 'Port Scan Sweep', severity: 'low', status: 'resolved', verdict: 'benign', verdictNote: 'Scheduled internal vulnerability scanner.', sourceIp: '103.21.244.8', destIp: '192.168.1.1', deviceId: 'DEV-03', host: 'GW-CORE-01', protocol: 'TCP', port: 80, mitre: 'T1046 · Discovery', slaSec: 0, count: 102, conf: 88, time: '2026-12-13T15:20:00Z', summary: 'Sequential SYN probes across ports 20-1024.', incidentId: null }
+    ],
+    incidents: [
+      { id: 'INC-201', title: 'WKSTN-FIN-02 Multi-Stage C2 & Lateral Intrusion', severity: 'critical', priority: 'P1', status: 'investigating', owner: 'analyst@zizo.sec', alertIds: ['ALT-1007', 'ALT-1005', 'ALT-1003', 'ALT-1002'], deviceIds: ['DEV-02', 'DEV-04'], ips: ['192.168.1.42', '91.92.240.15', '45.155.205.91'], notes: ['Correlated PowerShell execution with SMB lateral movement and 60s TLS beacons.'], timeline: ['2026-12-13T16:45Z — Incident opened from ALT-1003', '2026-12-13T17:04Z — Linked ALT-1005 & ALT-1007'], createdAt: '2026-12-13T16:45:00Z' }
+    ],
+    investigations: [
+      { id: 'INV-301', title: 'External SSH & C2 Infrastructure Correlation', owner: 'analyst@zizo.sec', status: 'active', alertIds: ['ALT-1001', 'ALT-1003'], incidentIds: ['INC-201'], deviceIds: ['DEV-01', 'DEV-02'], iocs: ['185.220.101.4', '91.92.240.15', '45.155.205.91'], notes: ['Checking Tor exit node overlap on 185.220.101.4.'], evidence: ['pcap-ssh-1001.json (42 KB)', 'dns-txt-sample.log (18 KB)'], createdAt: '2026-12-13T16:50:00Z' }
+    ],
+    devices: [
+      { id: 'DEV-02', hostname: 'WKSTN-FIN-02', ip: '192.168.1.42', mac: '00:1A:2B:3C:4D:5E', os: 'Windows 11 Pro', user: 'j.miller@corp.local', edr: 'Healthy (2s ago)', tier: 'Standard', status: 'online', risk: 'critical', isolated: false, procs: ['powershell.exe -enc ...', 'svchost.exe'], ports: [445, 5985] },
+      { id: 'DEV-04', hostname: 'DC-CORP-01', ip: '192.168.1.25', mac: '00:1A:2B:99:88:77', os: 'Windows Server 2022', user: 'SYSTEM', edr: 'Healthy (1s ago)', tier: 'Tier-0 Domain Controller', status: 'online', risk: 'high', isolated: false, procs: ['lsass.exe', 'dns.exe'], ports: [53, 88, 389, 445] },
+      { id: 'DEV-01', hostname: 'SRV-AUTH-01', ip: '192.168.1.10', mac: 'AA:BB:CC:11:22:01', os: 'Ubuntu 22.04 LTS', user: 'root', edr: 'Healthy (4s ago)', tier: 'Tier-1 Identity', status: 'online', risk: 'high', isolated: false, procs: ['sshd', 'systemd-journald'], ports: [22, 443] },
+      { id: 'DEV-03', hostname: 'GW-CORE-01', ip: '192.168.1.1', mac: 'AA:BB:CC:11:22:03', os: 'VyOS 1.4', user: 'netops', edr: 'Agentless', tier: 'Core Gateway', status: 'online', risk: 'low', isolated: false, procs: ['bgpd', 'nftables'], ports: [80, 443] },
+      { id: 'DEV-05', hostname: 'DB-PROD-01', ip: '192.168.1.30', mac: 'AA:BB:CC:11:22:05', os: 'Debian 12', user: 'postgres', edr: 'Healthy (3s ago)', tier: 'Tier-1 Data', status: 'online', risk: 'medium', isolated: false, procs: ['postgres: writer'], ports: [5432] }
+    ],
+    firewallRules: [
+      { id: 'FW-01', ip: '198.51.100.23', direction: 'BOTH', action: 'DROP', enabled: true, reason: 'Scanner', createdAt: '2026-12-13T16:40:00Z' }
+    ],
+    threatIntel: [
+      { indicator: '91.92.240.15', type: 'IPv4', reputation: 'malicious', score: 98, source: 'AlienVault OTX', tags: ['c2', 'cobalt-strike'] },
+      { indicator: '185.220.101.4', type: 'IPv4', reputation: 'malicious', score: 94, source: 'TorExit + AbuseIPDB', tags: ['ssh-brute', 'tor-exit'] },
+      { indicator: '45.155.205.91', type: 'IPv4', reputation: 'suspicious', score: 72, source: 'Internal DNS Monitor', tags: ['dns-tunnel'] },
+      { indicator: '103.21.244.8', type: 'IPv4', reputation: 'suspicious', score: 58, source: 'Scanner Feed', tags: ['port-scan'] }
+    ],
+    traffic: [
+      { id: 'PKT-9001', time: '17:06:11', src: '192.168.1.42', dst: '91.92.240.15', proto: 'TCP', port: 443, sni: 'cdn-update-sync.xyz', len: 4280, class: 'malicious', note: 'TLS C2 beacon', blocked: false },
+      { id: 'PKT-9002', time: '17:06:12', src: '192.168.1.42', dst: '192.168.1.25', proto: 'SMB', port: 445, sni: '\\\\DC-CORP-01\\ADMIN$', len: 18420, class: 'suspicious', note: 'Admin share probe', blocked: false },
+      { id: 'PKT-9003', time: '17:06:14', src: '192.168.1.42', dst: '45.155.205.91', proto: 'DNS', port: 53, sni: 'a9f2.exfil-dns.top', len: 512, class: 'suspicious', note: 'DNS TXT exfil', blocked: false },
+      { id: 'PKT-9004', time: '17:06:15', src: '185.220.101.4', dst: '192.168.1.10', proto: 'TCP', port: 22, sni: 'ssh-auth', len: 64, class: 'malicious', note: 'SSH brute probe', blocked: false }
+    ],
+    reports: [
+      { id: 'RPT-01', title: 'Daily SOC Posture Brief', createdAt: '2026-12-13T16:00:00Z', summary: '3 unresolved critical alerts; 1 P1 incident under investigation (WKSTN-FIN-02).' }
+    ],
+    auditLog: [
+      { id: 'AUD-01', time: '2026-12-13T16:40:00Z', actor: 'analyst@zizo.sec', action: 'FIREWALL_BLOCK', target: '198.51.100.23', detail: 'Blocked Scanner (simulated)' }
+    ],
+    aiOutput: null
+  };
+}
+
+let uiState = { drawer: null, drawerTab: 'summary', modal: null };
+let state = loadState();
+
+function loadState() {
+  try {
+    const raw = localStorage.getItem(STORAGE_KEY);
+    if (!raw) return createSeedState();
+    const parsed = JSON.parse(raw);
+    const seed = createSeedState();
+    return {
+      ...seed,
+      ...parsed,
+      seq: { ...seed.seq, ...(parsed.seq || {}) },
+      filters: { ...seed.filters, ...(parsed.filters || {}) },
+      selectedAlerts: Array.isArray(parsed.selectedAlerts) ? parsed.selectedAlerts : []
+    };
+  } catch {
+    return createSeedState();
+  }
+}
+
+function saveState() {
+  try { localStorage.setItem(STORAGE_KEY, JSON.stringify(state)); } catch {}
+}
+
+function nextId(prefix) {
+  state.seq[prefix] = (state.seq[prefix] || 100) + 1;
+  return `${prefix}-${state.seq[prefix]}`;
+}
+
+function logAudit(action, target, detail) {
+  state.auditLog.unshift({
+    id: nextId('AUD'),
+    time: new Date().toISOString(),
+    actor: state.analystName,
+    action,
+    target,
+    detail
+  });
+  if (state.auditLog.length > 200) state.auditLog.length = 200;
+}
+
+function showToast(msg, undoFn = null) {
+  const root = document.getElementById('toast-root');
+  if (!root) return;
+  const el = document.createElement('div');
+  el.className = 'toast';
+  const span = document.createElement('span');
+  span.textContent = msg;
+  el.appendChild(span);
+  if (undoFn) {
+    const btn = document.createElement('button');
+    btn.type = 'button';
+    btn.className = 'btn btn-sm btn-primary';
+    btn.textContent = 'Undo';
+    btn.addEventListener('click', () => { undoFn(); el.remove(); });
+    el.appendChild(btn);
+  }
+  root.appendChild(el);
+  setTimeout(() => el.remove(), 3600);
+}
+
+function isIpBlocked(ip) { return state.firewallRules.some(r => r.enabled && r.ip === ip); }
+function isDeviceIsolated(ip) { return state.devices.some(d => d.isolated && d.ip === ip); }
+function isTier0Device(d) { return Boolean(d && d.tier && d.tier.toLowerCase().includes('tier-0')); }
+function getPriority(sev) { return { critical: 'P1', high: 'P2', medium: 'P3', low: 'P4' }[sev] || 'P4'; }
+
+function formatSla(alert) {
+  if (alert.status === 'resolved') return { text: 'Met', color: 'var(--green)' };
+  const sec = Math.max(0, Number(alert.slaSec ?? 0));
+  if (sec <= 0) return { text: 'BREACHED', color: 'var(--red)' };
+  const m = Math.floor(sec / 60);
+  const s = sec % 60;
+  const text = `${String(m).padStart(2, '0')}m ${String(s).padStart(2, '0')}s`;
+  const color = sec < 600 ? 'var(--red)' : sec < 1800 ? 'var(--amber)' : 'var(--text-secondary)';
+  return { text, color };
+}
+
+function getCorrelatedAlerts(alert) {
+  if (!alert) return [];
+  return state.alerts.filter(other =>
+    other.id !== alert.id && (
+      other.deviceId === alert.deviceId ||
+      other.sourceIp === alert.sourceIp ||
+      other.destIp === alert.destIp
+    )
+  );
+}
+
+function buildAiGuidance(alert) {
+  const correlated = getCorrelatedAlerts(alert);
+  const externalIp = !isProtectedIp(alert.sourceIp) && !alert.sourceIp.startsWith('192.168.') ? alert.sourceIp : alert.destIp;
+  const blocked = isIpBlocked(externalIp);
+  const dev = state.devices.find(d => d.id === alert.deviceId);
+  const isolated = Boolean(dev && dev.isolated);
+  const parts = [];
+  if (correlated.length) {
+    parts.push(`Correlated with <strong>${correlated.length} alert(s)</strong> on <code>${esc(alert.host)}</code> (${correlated.map(c => esc(c.id)).join(', ')}).`);
+  } else {
+    parts.push(`Standalone activity on <code>${esc(alert.host)}</code> (${esc(alert.mitre)}).`);
+  }
+  if (!blocked && !isProtectedIp(externalIp) && !externalIp.startsWith('192.168.')) {
+    parts.push(`External peer <code>${esc(externalIp)}</code> is unblocked — check Threat Intel or block.`);
+  } else if (blocked) {
+    parts.push(`Peer <code>${esc(externalIp)}</code> is blocked at perimeter.`);
+  }
+  if (dev && !isolated && alert.severity === 'critical') {
+    parts.push(isTier0Device(dev)
+      ? `<strong>Tier-0 asset:</strong> avoid blind isolation; inspect processes first.`
+      : `Recommend isolating <code>${esc(dev.hostname)}</code> if lateral movement is confirmed.`);
+  }
+  return parts.join(' ');
+}
+
+function linkAlertToIncident(alertId, incId) {
+  const a = state.alerts.find(x => x.id === alertId);
+  const inc = state.incidents.find(x => x.id === incId);
+  if (!a || !inc) return;
+  a.incidentId = inc.id;
+  if (!inc.alertIds.includes(a.id)) inc.alertIds.push(a.id);
+  if (a.deviceId && !inc.deviceIds.includes(a.deviceId)) inc.deviceIds.push(a.deviceId);
+  if (a.status === 'open') a.status = 'acknowledged';
+  inc.timeline.push(`${new Date().toISOString()} — Linked ${a.id} (${a.title})`);
+  logAudit('INCIDENT_LINK', inc.id, `Linked ${a.id}`);
+  saveState();
+  render();
+  showToast(`Linked ${a.id} to ${inc.id}.`);
+}
+
+function buildShiftHandoffMarkdown(incId) {
+  const inc = state.incidents.find(i => i.id === incId) || state.incidents[0];
+  if (!inc) return '# Zizo_NetVerse Shift Handoff\n\nNo active incidents.';
+  const linkedAlerts = state.alerts.filter(a => inc.alertIds.includes(a.id) || a.incidentId === inc.id);
+  const isolatedHosts = state.devices.filter(d => d.isolated).map(d => `${d.hostname} (${d.ip})`);
+  const activeBlocks = state.firewallRules.filter(r => r.enabled).map(r => `${r.ip} (${r.reason})`);
+  return [
+    `# Shift Handoff — ${inc.id} (${inc.priority} · ${inc.status.toUpperCase()})`,
+    `**Title:** ${inc.title}`,
+    `**Owner:** ${inc.owner}`,
+    `**Generated:** ${new Date().toISOString()}`,
+    '',
+    `## Containment State`,
+    `- **Isolated Hosts (${isolatedHosts.length}):** ${isolatedHosts.join(', ') || 'None'}`,
+    `- **Active FW Blocks (${activeBlocks.length}):** ${activeBlocks.join(', ') || 'None'}`,
+    '',
+    `## Linked Alerts (${linkedAlerts.length})`,
+    ...linkedAlerts.map(a => `- **${a.id}** [${a.severity.toUpperCase()}] ${a.title} — Status: \`${a.status}\`${a.verdict ? ` (${a.verdict})` : ''}`),
+    '',
+    `## Timeline`,
+    ...inc.timeline.map(t => `- ${t}`),
+    '',
+    `## Analyst Notes`,
+    ...(inc.notes.length ? inc.notes.map(n => `- ${n}`) : ['- None'])
+  ].join('\n');
+}
+
+async function copyShiftHandoff(incId) {
+  const md = buildShiftHandoffMarkdown(incId);
+  logAudit('HANDOFF_EXPORT', incId || 'ALL', 'Generated shift handoff Markdown brief');
+  saveState();
+  try {
+    if (navigator.clipboard && navigator.clipboard.writeText) {
+      await navigator.clipboard.writeText(md);
+      showToast('Shift handoff Markdown copied to clipboard.');
+      return;
+    }
+  } catch {}
+  openActionModal('handoffPreview', { markdown: md });
+}
+
+function getThemeMode() {
+  try {
+    const stored = localStorage.getItem('znv_color_scheme');
+    if (stored === 'light' || stored === 'dark') return stored;
+  } catch {}
+  return 'system';
+}
+
+function getEffectiveTheme() {
+  const mode = getThemeMode();
+  if (mode !== 'system') return mode;
+  return window.matchMedia('(prefers-color-scheme: dark)').matches ? 'dark' : 'light';
+}
+
+function setThemeMode(mode) {
+  const meta = document.querySelector('meta[name="color-scheme"]');
+  try {
+    if (mode === 'light' || mode === 'dark') {
+      localStorage.setItem('znv_color_scheme', mode);
+      if (meta) meta.content = mode;
+    } else {
+      localStorage.removeItem('znv_color_scheme');
+      if (meta) meta.content = 'light dark';
+    }
+  } catch {
+    if (meta) meta.content = mode === 'system' ? 'light dark' : mode;
+  }
+}
+
+function blockIp(ip, reason = 'Analyst block') {
+  const clean = (ip || '').trim();
+  if (!isValidIpOrCidr(clean)) { showToast('Invalid IPv4/CIDR address.'); return false; }
+  if (isProtectedIp(clean)) { showToast(`Cannot block protected address ${clean}.`); return false; }
+  const existing = state.firewallRules.find(r => r.ip === clean);
+  if (existing && existing.enabled) {
+    showToast(`${clean} is already blocked.`);
+    return true;
+  }
+  if (existing) existing.enabled = true;
+  else {
+    state.firewallRules.unshift({
+      id: nextId('FW'), ip: clean, direction: 'BOTH', action: 'DROP',
+      enabled: true, reason, createdAt: new Date().toISOString()
+    });
+  }
+  state.traffic.forEach(t => { if (t.src === clean || t.dst === clean) t.blocked = true; });
+  logAudit('FIREWALL_BLOCK', clean, `${reason} (simulated)`);
+  saveState();
+  showToast(`Blocked ${clean} (simulated).`);
+  render();
+  return true;
+}
+
+function runContainmentPlaybook() {
+  const steps = [
+    '1. Blocked C2 IP 91.92.240.15 (FW rule applied)',
+    '2. Blocked Exfil IP 45.155.205.91 (FW rule applied)',
+    '3. Isolated DEV-02 (WKSTN-FIN-02) from network',
+    '4. Updated linked alerts to contained & logged audit trail'
+  ];
+  ['91.92.240.15', '45.155.205.91'].forEach(ip => {
+    if (!state.firewallRules.some(r => r.ip === ip && r.enabled)) {
+      const existing = state.firewallRules.find(r => r.ip === ip);
+      if (existing) existing.enabled = true;
+      else state.firewallRules.unshift({ id: nextId('FW'), ip, direction: 'BOTH', action: 'DROP', enabled: true, reason: 'Containment Playbook', createdAt: new Date().toISOString() });
+    }
+    state.traffic.forEach(t => { if (t.src === ip || t.dst === ip) t.blocked = true; });
+  });
+  const dev = state.devices.find(d => d.id === 'DEV-02');
+  if (dev) dev.isolated = true;
+  state.alerts.forEach(a => { if (a.deviceId === 'DEV-02' && a.status !== 'resolved') a.status = 'contained'; });
+  const inc = state.incidents.find(i => i.id === 'INC-201');
+  if (inc) {
+    inc.status = 'contained';
+    inc.timeline.push(`${new Date().toISOString()} — Containment Playbook executed`);
+  }
+  state.playbookSteps = steps;
+  logAudit('PLAYBOOK_CONTAIN', 'WKSTN-FIN-02', 'Executed full C2 & host containment playbook');
+  saveState();
+  showToast('Containment Playbook executed.');
+  render();
+}
+
+function convertAlertToIncident(alertId) {
+  const a = state.alerts.find(x => x.id === alertId);
+  if (!a) return;
+  if (a.incidentId) {
+    state.view = 'incidents';
+    openDrawer('incident', a.incidentId);
+    showToast(`Alert ${a.id} is already linked to ${a.incidentId}.`);
+    return;
+  }
+  const inc = {
+    id: nextId('INC'), title: `Incident: ${a.title}`, severity: a.severity, priority: getPriority(a.severity),
+    status: 'open', owner: state.analystName, alertIds: [a.id], deviceIds: a.deviceId ? [a.deviceId] : [],
+    ips: [a.sourceIp, a.destIp], notes: [`Escalated from ${a.id}: ${a.summary}`],
+    timeline: [`${new Date().toISOString()} — Created from ${a.id}`], createdAt: new Date().toISOString()
+  };
+  state.incidents.unshift(inc);
+  a.incidentId = inc.id;
+  if (a.status === 'open') a.status = 'acknowledged';
+  logAudit('INCIDENT_CREATE', inc.id, `Escalated from ${a.id}`);
+  closeAllDialogs();
+  state.view = 'incidents';
+  saveState();
+  render();
+  showToast(`Created ${inc.id} (${inc.priority}) from ${a.id}.`);
+}
+
+function convertAlertToInvestigation(alertId) {
+  const a = state.alerts.find(x => x.id === alertId);
+  if (!a) return;
+  const inv = {
+    id: nextId('INV'), title: `Investigation: ${a.title}`, owner: state.analystName, status: 'active',
+    alertIds: [a.id], incidentIds: a.incidentId ? [a.incidentId] : [], deviceIds: a.deviceId ? [a.deviceId] : [],
+    iocs: [a.sourceIp, a.destIp].filter(ip => !isProtectedIp(ip)),
+    notes: [`Opened from ${a.id}: ${a.summary}`], evidence: [], createdAt: new Date().toISOString()
+  };
+  state.investigations.unshift(inv);
+  logAudit('INVESTIGATION_CREATE', inv.id, `Opened from ${a.id}`);
+  closeAllDialogs();
+  state.view = 'investigations';
+  saveState();
+  render();
+  showToast(`Created ${inv.id} from ${a.id}.`);
+}
+
+function getFilteredAlerts() {
+  const q = (state.filters.alertSearch || '').toLowerCase();
+  const sev = state.filters.alertSev || 'all';
+  const st = state.filters.alertStatus || 'all';
+  const sort = state.filters.alertSort || 'sla';
+  const sevRank = { critical: 0, high: 1, medium: 2, low: 3 };
+  return state.alerts.filter(a => {
+    if (sev !== 'all' && a.severity !== sev) return false;
+    if (st !== 'all' && a.status !== st) return false;
+    if (q && !`${a.id} ${a.title} ${a.host} ${a.sourceIp} ${a.destIp} ${a.mitre}`.toLowerCase().includes(q)) return false;
+    return true;
+  }).sort((a, b) => {
+    if (sort === 'severity') return (sevRank[a.severity] ?? 9) - (sevRank[b.severity] ?? 9);
+    if (sort === 'newest') return (b.time || '').localeCompare(a.time || '');
+    const aDone = a.status === 'resolved' ? 1 : 0;
+    const bDone = b.status === 'resolved' ? 1 : 0;
+    if (aDone !== bDone) return aDone - bDone;
+    return (a.slaSec ?? 9999) - (b.slaSec ?? 9999);
+  });
+}
+
+function renderAlertRows() {
+  const list = getFilteredAlerts();
+  const active = state.alerts.find(a => a.id === state.activeAlertId) || list[0];
+  return list.map(a => {
+    const sla = formatSla(a);
+    return `
+    <tr class="selectable ${active && a.id === active.id ? 'selected-row' : ''}" data-action="select-alert" data-id="${esc(a.id)}">
+      <td><input type="checkbox" aria-label="Select ${esc(a.id)}" data-action="toggle-alert" data-id="${esc(a.id)}" ${state.selectedAlerts.includes(a.id) ? 'checked' : ''} /></td>
+      <td><span class="badge sev-${esc(a.severity)}">${esc(a.severity)}</span></td>
+      <td><div style="font-weight:600">${esc(a.title)}</div><div class="mono dim">${esc(a.mitre)} · ${esc(a.count)}x</div></td>
+      <td class="mono">${esc(a.host)}<br><span class="dim">${esc(a.sourceIp)} → ${esc(a.destIp)}</span></td>
+      <td class="mono" data-sla-id="${esc(a.id)}" style="color:${sla.color}">${esc(sla.text)}</td>
+      <td><span class="badge st-${esc(a.status)}">${esc(a.status)}</span>${a.verdict ? `<div class="mono dim" style="font-size:10.5px;margin-top:2px">${esc(a.verdict.replace('_', ' '))}</div>` : ''}</td>
+    </tr>
+  `;
+  }).join('') || '<tr><td colspan="6" class="muted">No alerts match current filters.</td></tr>';
+}
+
+function renderTrafficRows() {
+  const q = (state.filters.trafficSearch || '').toLowerCase();
+  const proto = state.filters.trafficProto || 'all';
+  const list = state.traffic.filter(t => {
+    if (proto !== 'all' && t.proto !== proto) return false;
+    if (q && !`${t.src} ${t.dst} ${t.sni || ''} ${t.note || ''}`.toLowerCase().includes(q)) return false;
+    return true;
+  });
+  return list.map(t => `
+    <tr>
+      <td class="mono">${esc(t.time)}</td>
+      <td class="mono">
+        <button type="button" class="chip" data-action="intel-lookup" data-ip="${esc(t.src)}" title="Lookup in Threat Intel">${esc(t.src)}</button>
+        →
+        <button type="button" class="chip" data-action="intel-lookup" data-ip="${esc(t.dst)}" title="Lookup in Threat Intel">${esc(t.dst)}</button>:${esc(t.port)}
+      </td>
+      <td class="mono">${esc(t.proto)} ${t.sni ? '· ' + esc(t.sni) : ''}</td>
+      <td><span class="badge ${t.class === 'malicious' ? 'sev-critical' : t.class === 'suspicious' ? 'sev-high' : 'st-online'}">${esc(t.class)}</span></td>
+      <td>${esc(t.note)}</td>
+      <td>${t.blocked ? '<span class="badge st-blocked">BLOCKED</span>' : `<button type="button" class="btn btn-sm btn-danger" data-action="block-ip" data-ip="${esc(t.src)}" ${isProtectedIp(t.src) ? 'disabled' : ''}>Block Src</button>`}</td>
+    </tr>
+  `).join('') || '<tr><td colspan="6" class="muted">No flows match filter.</td></tr>';
+}
+
+function renderIntelRows() {
+  const q = (state.filters.intelSearch || '').toLowerCase();
+  const list = state.threatIntel.filter(i => !q || `${i.indicator} ${i.tags.join(' ')} ${i.source}`.toLowerCase().includes(q));
+  return list.map(i => `
+    <tr>
+      <td class="mono"><strong>${esc(i.indicator)}</strong></td>
+      <td>${esc(i.type)}</td>
+      <td><span class="badge ${i.reputation === 'malicious' ? 'sev-critical' : 'sev-high'}">${esc(i.reputation)}</span></td>
+      <td class="mono">${esc(i.score)}/100</td>
+      <td>${esc(i.source)}</td>
+      <td class="mono">${esc(i.tags.join(', '))}</td>
+      <td><button type="button" class="btn btn-sm btn-danger" data-action="block-ip" data-ip="${esc(i.indicator)}" ${isIpBlocked(i.indicator) ? 'disabled' : ''}>${isIpBlocked(i.indicator) ? 'Blocked' : 'Block IP'}</button></td>
+    </tr>
+  `).join('') || '<tr><td colspan="7" class="muted">No IOCs match search.</td></tr>';
+}
+
+function renderAuditRows() {
+  const q = (state.filters.auditSearch || '').toLowerCase();
+  const list = state.auditLog.filter(e => !q || `${e.action} ${e.target} ${e.detail}`.toLowerCase().includes(q));
+  return list.map(e => `
+    <tr>
+      <td class="mono">${esc(e.id)}</td>
+      <td class="mono muted">${esc(e.time)}</td>
+      <td class="mono">${esc(e.actor)}</td>
+      <td class="mono">${esc(e.action)}</td>
+      <td class="mono">${esc(e.target)}</td>
+      <td>${esc(e.detail)}</td>
+    </tr>
+  `).join('') || '<tr><td colspan="6" class="muted">No audit events match filter.</td></tr>';
+}
+
+function renderOverview() {
+  const openCrits = state.alerts.filter(a => a.severity === 'critical' && a.status !== 'resolved').length;
+  const activeInc = state.incidents.filter(i => i.status !== 'resolved' && i.status !== 'closed').length;
+  const isoCount = state.devices.filter(d => d.isolated).length;
+  const activeFw = state.firewallRules.filter(r => r.enabled).length;
+  const dev02 = state.devices.find(d => d.id === 'DEV-02');
+  const isContained = Boolean(dev02 && dev02.isolated && isIpBlocked('91.92.240.15'));
+  const totalAlerts = Math.max(state.alerts.length, 1);
+  const critC = state.alerts.filter(a => a.severity === 'critical').length;
+  const highC = state.alerts.filter(a => a.severity === 'high').length;
+  const medC = state.alerts.filter(a => a.severity === 'medium').length;
+  const attn = state.alerts.filter(a => a.status !== 'resolved').slice(0, 4);
+
+  return `
+    <div class="page-head">
+      <div><h1>Security Overview</h1><div class="muted">Real-time SOC posture, active kill-chain telemetry, and priority queue</div></div>
+      <button type="button" class="btn btn-primary" data-action="nav" data-view="alerts">Open Triage Workbench</button>
+    </div>
+
+    <div class="posture-banner ${isContained ? 'ok' : 'crit'}">
+      <div>
+        <div style="font-weight:700;font-size:15px">${isContained ? 'CONTAINED — WKSTN-FIN-02 Isolated &amp; C2 Blocked' : 'ACTIVE P1 INTRUSION — Multi-Stage Attack on WKSTN-FIN-02'}</div>
+        <div class="muted" style="font-size:12px">Correlated kill chain: Execution (T1059.001) → Lateral Movement (T1021.002) → C2 (T1071)</div>
+      </div>
+      <button type="button" class="btn ${isContained ? 'btn-success' : 'btn-danger'}" data-action="nav" data-view="alerts">
+        ${isContained ? 'Review Contained Queue' : 'Respond Now →'}
+      </button>
+    </div>
+
+    <div class="grid-4">
+      <button type="button" class="card kpi-card crit" data-action="nav" data-view="alerts">
+        <div class="kpi-top"><span>Open Critical</span>${ico('alerts')}</div>
+        <div class="kpi-val" style="color:var(--red)">${openCrits}</div>
+        <div class="kpi-sub">Click to triage</div>
+      </button>
+      <button type="button" class="card kpi-card warn" data-action="nav" data-view="incidents">
+        <div class="kpi-top"><span>Active Incidents</span>${ico('incidents')}</div>
+        <div class="kpi-val" style="color:var(--amber)">${activeInc}</div>
+        <div class="kpi-sub">P1/P2 active cases</div>
+      </button>
+      <button type="button" class="card kpi-card" data-action="nav" data-view="devices">
+        <div class="kpi-top"><span>Isolated Hosts</span>${ico('devices')}</div>
+        <div class="kpi-val" style="color:var(--cyan)">${isoCount}</div>
+        <div class="kpi-sub">${state.devices.length} monitored assets</div>
+      </button>
+      <button type="button" class="card kpi-card ok" data-action="nav" data-view="firewall">
+        <div class="kpi-top"><span>Active FW Blocks</span>${ico('firewall')}</div>
+        <div class="kpi-val" style="color:var(--green)">${activeFw}</div>
+        <div class="kpi-sub">Simulated enforcement</div>
+      </button>
+    </div>
+
+    <div class="grid-2">
+      <section class="card" aria-labelledby="kc-heading">
+        <h2 id="kc-heading" style="margin:0 0 10px;font-size:15px">Kill-Chain Spotlight: WKSTN-FIN-02 (DEV-02)</h2>
+        <svg role="img" aria-labelledby="kc-svg-title" viewBox="0 0 420 110" style="width:100%;height:110px">
+          <title id="kc-svg-title">Attack path from external C2 91.92.240.15 through compromised host WKSTN-FIN-02 to Domain Controller DC-CORP-01</title>
+          <rect x="8" y="34" width="110" height="42" rx="6" fill="var(--bg-elevated)" stroke="var(--red)"/>
+          <text x="63" y="53" fill="var(--text-primary)" font-size="10" text-anchor="middle" font-family="monospace">91.92.240.15</text>
+          <text x="63" y="67" fill="var(--text-secondary)" font-size="9" text-anchor="middle">External C2</text>
+          <line x1="118" y1="55" x2="155" y2="55" stroke="var(--cyan)" stroke-width="1.5" stroke-dasharray="3,3"/>
+          <rect x="155" y="28" width="115" height="54" rx="6" fill="var(--bg-elevated)" stroke="var(--amber)"/>
+          <text x="212" y="50" fill="var(--text-primary)" font-size="10" text-anchor="middle" font-family="monospace">WKSTN-FIN-02</text>
+          <text x="212" y="65" fill="var(--amber)" font-size="9" text-anchor="middle">Compromised Host</text>
+          <line x1="270" y1="55" x2="305" y2="55" stroke="var(--red)" stroke-width="1.5"/>
+          <rect x="305" y="34" width="108" height="42" rx="6" fill="var(--bg-elevated)" stroke="var(--cyan)"/>
+          <text x="359" y="53" fill="var(--text-primary)" font-size="10" text-anchor="middle" font-family="monospace">DC-CORP-01</text>
+          <text x="359" y="67" fill="var(--cyan)" font-size="9" text-anchor="middle">Tier-0 DC (SMB)</text>
+        </svg>
+      </section>
+
+      <section class="card" aria-labelledby="sev-heading">
+        <h2 id="sev-heading" style="margin:0 0 12px;font-size:15px">Alert Severity Distribution</h2>
+        <div style="display:flex;flex-direction:column;gap:10px">
+          <div>
+            <div style="display:flex;justify-content:space-between;font-size:12px"><span>Critical</span><span class="mono">${critC}</span></div>
+            <div class="bar-track"><div class="bar-fill" style="width:${(critC / totalAlerts) * 100}%;background:var(--red)"></div></div>
+          </div>
+          <div>
+            <div style="display:flex;justify-content:space-between;font-size:12px"><span>High</span><span class="mono">${highC}</span></div>
+            <div class="bar-track"><div class="bar-fill" style="width:${(highC / totalAlerts) * 100}%;background:var(--amber)"></div></div>
+          </div>
+          <div>
+            <div style="display:flex;justify-content:space-between;font-size:12px"><span>Medium</span><span class="mono">${medC}</span></div>
+            <div class="bar-track"><div class="bar-fill" style="width:${(medC / totalAlerts) * 100}%;background:var(--indigo)"></div></div>
+          </div>
+        </div>
+      </section>
+    </div>
+
+    <section class="card" aria-labelledby="attn-heading">
+      <h2 id="attn-heading" style="margin:0 0 12px;font-size:15px">Needs Immediate Attention</h2>
+      ${attn.map(a => `
+        <div class="attn-item">
+          <div>
+            <span class="badge sev-${esc(a.severity)}">${esc(a.severity)}</span>
+            <strong style="margin-left:8px">${esc(a.title)}</strong>
+            <span class="mono dim" style="margin-left:8px">${esc(a.host)} · ${esc(a.sourceIp)}</span>
+          </div>
+          <button type="button" class="btn btn-sm btn-primary" data-action="open-drawer" data-type="alert" data-id="${esc(a.id)}">Inspect</button>
+        </div>
+      `).join('') || '<p class="muted">All alerts resolved.</p>'}
+    </section>
+  `;
+}
+
+function renderAlerts() {
+  const list = getFilteredAlerts();
+  const active = state.alerts.find(a => a.id === state.activeAlertId) || list[0];
+  const allChecked = list.length > 0 && list.every(a => state.selectedAlerts.includes(a.id));
+  const correlated = active ? getCorrelatedAlerts(active) : [];
+  const primaryInc = state.incidents[0];
+  const pivotIp = active ? (isProtectedIp(active.sourceIp) || active.sourceIp.startsWith('192.168.') ? active.destIp : active.sourceIp) : '';
+
+  return `
+    <div class="page-head">
+      <div><h1>Triage &amp; Alerts</h1><div class="muted">Use <span class="kbd">J</span> / <span class="kbd">K</span> to step alerts · Click a row to inspect</div></div>
+    </div>
+
+    <search class="toolbar" aria-label="Filter alerts">
+      <input id="alertSearchInput" class="input" style="min-width:220px" aria-label="Search alerts" placeholder="Search ID, title, host, IP, MITRE..." value="${esc(state.filters.alertSearch)}" data-filter="alertSearch" />
+      <select class="select" aria-label="Filter by severity" data-filter-select="alertSev">
+        <option value="all" ${state.filters.alertSev === 'all' ? 'selected' : ''}>All Severities</option>
+        <option value="critical" ${state.filters.alertSev === 'critical' ? 'selected' : ''}>Critical</option>
+        <option value="high" ${state.filters.alertSev === 'high' ? 'selected' : ''}>High</option>
+        <option value="medium" ${state.filters.alertSev === 'medium' ? 'selected' : ''}>Medium</option>
+        <option value="low" ${state.filters.alertSev === 'low' ? 'selected' : ''}>Low</option>
+      </select>
+      <select class="select" aria-label="Filter by status" data-filter-select="alertStatus">
+        <option value="all" ${state.filters.alertStatus === 'all' ? 'selected' : ''}>All Statuses</option>
+        <option value="open" ${state.filters.alertStatus === 'open' ? 'selected' : ''}>Open</option>
+        <option value="acknowledged" ${state.filters.alertStatus === 'acknowledged' ? 'selected' : ''}>Acknowledged</option>
+        <option value="contained" ${state.filters.alertStatus === 'contained' ? 'selected' : ''}>Contained</option>
+        <option value="resolved" ${state.filters.alertStatus === 'resolved' ? 'selected' : ''}>Resolved</option>
+      </select>
+      <select class="select" aria-label="Sort alerts" data-filter-select="alertSort">
+        <option value="sla" ${state.filters.alertSort === 'sla' ? 'selected' : ''}>Sort: SLA Urgency</option>
+        <option value="severity" ${state.filters.alertSort === 'severity' ? 'selected' : ''}>Sort: Severity</option>
+        <option value="newest" ${state.filters.alertSort === 'newest' ? 'selected' : ''}>Sort: Newest</option>
+      </select>
+    </search>
+
+    <div class="split-pane">
+      <div class="card" style="padding:0">
+        <div tabindex="0" role="region" aria-label="Alerts queue" class="table-wrap">
+          <table>
+            <thead>
+              <tr>
+                <th scope="col" style="width:34px"><input type="checkbox" aria-label="Select all visible alerts" data-action="toggle-all-alerts" ${allChecked ? 'checked' : ''} /></th>
+                <th scope="col">Sev</th>
+                <th scope="col">Alert</th>
+                <th scope="col">Host / Flow</th>
+                <th scope="col">SLA</th>
+                <th scope="col">Status</th>
+              </tr>
+            </thead>
+            <tbody id="alerts-tbody">${renderAlertRows()}</tbody>
+          </table>
+        </div>
+      </div>
+
+      <section class="card" aria-label="Active Alert Inspector">
+        ${active ? `
+          <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:8px">
+            <span class="mono" style="color:var(--cyan)">${esc(active.id)}</span>
+            <div style="display:flex;gap:6px;align-items:center">
+              ${active.verdict ? `<span class="badge st-resolved">${esc(active.verdict.replace('_', ' '))}</span>` : ''}
+              <span class="badge st-${esc(active.status)}">${esc(active.status)}</span>
+            </div>
+          </div>
+          <h2 style="margin:0 0 6px;font-size:16px">${esc(active.title)}</h2>
+          <div class="mono muted" style="margin-bottom:10px;display:flex;flex-wrap:wrap;gap:6px;align-items:center">
+            <span>Host:</span>
+            <button type="button" class="chip" data-action="open-drawer" data-type="device" data-id="${esc(active.deviceId)}">${esc(active.host)}</button>
+            <span>·</span>
+            <button type="button" class="chip" data-action="traffic-lookup" data-ip="${esc(pivotIp)}" title="Pivot to Live Traffic">${esc(active.sourceIp)} → ${esc(active.destIp)}:${esc(active.port)}</button>
+            <span>· Conf: ${esc(active.conf)}%</span>
+          </div>
+          <p style="margin:0 0 12px">${esc(active.summary)}${active.verdictNote ? `<br><span class="mono dim">Closure note: ${esc(active.verdictNote)}</span>` : ''}</p>
+          <div style="background:var(--bg-canvas);border:1px solid var(--border);border-radius:8px;padding:12px;margin-bottom:12px">
+            <div class="mono" style="color:var(--cyan);font-size:11px;margin-bottom:4px">EMBEDDED AI COPILOT · LIVE CORRELATION</div>
+            <div style="font-size:12.5px">${buildAiGuidance(active)}</div>
+            ${correlated.length ? `
+              <div style="margin-top:8px;display:flex;flex-wrap:wrap;gap:6px">
+                ${correlated.slice(0, 4).map(c => `<button type="button" class="chip" data-action="select-alert" data-id="${esc(c.id)}">${esc(c.id)} · ${esc(c.severity)}</button>`).join('')}
+              </div>
+            ` : ''}
+          </div>
+          <div class="toolbar" style="margin-bottom:0">
+            <button type="button" class="btn btn-sm btn-danger" data-action="run-playbook">Run Containment Playbook</button>
+            <button type="button" class="btn btn-sm btn-primary" data-action="block-ip" data-ip="${esc(pivotIp)}" ${isProtectedIp(pivotIp) ? 'disabled' : ''}>Block ${esc(pivotIp)}</button>
+            <button type="button" class="btn btn-sm" data-action="intel-lookup" data-ip="${esc(pivotIp)}">Intel Lookup</button>
+            <button type="button" class="btn btn-sm" data-action="escalate-alert" data-id="${esc(active.id)}">${active.incidentId ? 'View ' + esc(active.incidentId) : 'Convert to Incident'}</button>
+            ${!active.incidentId && primaryInc ? `<button type="button" class="btn btn-sm" data-action="link-alert-incident" data-id="${esc(active.id)}" data-inc="${esc(primaryInc.id)}">Link to ${esc(primaryInc.id)}</button>` : ''}
+            <button type="button" class="btn btn-sm" data-action="open-drawer" data-type="alert" data-id="${esc(active.id)}">Full Drawer</button>
+            <button type="button" class="btn btn-sm btn-success" data-action="open-verdict" data-id="${esc(active.id)}" ${active.status === 'resolved' ? 'disabled' : ''}>Close with Verdict</button>
+          </div>
+          ${state.playbookSteps.length ? `
+            <div style="margin-top:12px;border-top:1px solid var(--border);padding-top:10px">
+              ${state.playbookSteps.map(s => `<div class="mono" style="font-size:11.5px;color:var(--green)">✓ ${esc(s)}</div>`).join('')}
+            </div>
+          ` : ''}
+        ` : '<p class="muted">Select an alert to inspect.</p>'}
+      </section>
+    </div>
+  `;
+}
+
+function renderIncidents() {
+  return `
+    <div class="page-head">
+      <div><h1>Incident Management</h1><div class="muted">Unified P1–P4 incident tracking, timelines, and shift handoff briefs</div></div>
+      <div style="display:flex;gap:8px;flex-wrap:wrap">
+        ${state.incidents[0] ? `<button type="button" class="btn" data-action="copy-handoff" data-id="${esc(state.incidents[0].id)}">Copy Shift Handoff</button>` : ''}
+        <button type="button" class="btn btn-primary" data-action="open-modal" data-type="newIncident">+ Create Incident</button>
+      </div>
+    </div>
+    <div class="card" style="padding:0">
+      <div tabindex="0" role="region" aria-label="Incidents table" class="table-wrap">
+        <table>
+          <thead><tr><th scope="col">ID</th><th scope="col">Priority</th><th scope="col">Title</th><th scope="col">Status</th><th scope="col">Alerts</th><th scope="col">Owner</th><th scope="col">Actions</th></tr></thead>
+          <tbody>
+            ${state.incidents.map(inc => `
+              <tr class="selectable" data-action="open-drawer" data-type="incident" data-id="${esc(inc.id)}">
+                <td class="mono">${esc(inc.id)}</td>
+                <td><span class="badge sev-${esc(inc.severity)}">${esc(inc.priority)}</span></td>
+                <td><strong>${esc(inc.title)}</strong></td>
+                <td><span class="badge st-${esc(inc.status)}">${esc(inc.status)}</span></td>
+                <td class="mono">${inc.alertIds.length}</td>
+                <td class="mono muted">${esc(inc.owner)}</td>
+                <td>
+                  <div style="display:flex;gap:6px">
+                    <button type="button" class="btn btn-sm" data-action="open-drawer" data-type="incident" data-id="${esc(inc.id)}">Inspect</button>
+                    <button type="button" class="btn btn-sm btn-primary" data-action="copy-handoff" data-id="${esc(inc.id)}">Handoff</button>
+                  </div>
+                </td>
+              </tr>
+            `).join('') || '<tr><td colspan="7" class="muted">No incidents recorded.</td></tr>'}
+          </tbody>
+        </table>
+      </div>
+    </div>
+  `;
+}
+
+function renderInvestigations() {
+  return `
+    <div class="page-head">
+      <div><h1>Investigations</h1><div class="muted">IOC correlation, evidence artifacts, and analyst findings</div></div>
+      <button type="button" class="btn btn-primary" data-action="open-modal" data-type="newInvestigation">+ New Investigation</button>
+    </div>
+    <div class="card" style="padding:0">
+      <div tabindex="0" role="region" aria-label="Investigations table" class="table-wrap">
+        <table>
+          <thead><tr><th scope="col">ID</th><th scope="col">Title</th><th scope="col">Status</th><th scope="col">IOCs</th><th scope="col">Evidence</th><th scope="col">Action</th></tr></thead>
+          <tbody>
+            ${state.investigations.map(inv => `
+              <tr class="selectable" data-action="open-drawer" data-type="investigation" data-id="${esc(inv.id)}">
+                <td class="mono">${esc(inv.id)}</td>
+                <td><strong>${esc(inv.title)}</strong></td>
+                <td><span class="badge st-${esc(inv.status)}">${esc(inv.status)}</span></td>
+                <td class="mono">${inv.iocs.length}</td>
+                <td class="mono">${inv.evidence.length}</td>
+                <td><button type="button" class="btn btn-sm" data-action="open-drawer" data-type="investigation" data-id="${esc(inv.id)}">Open</button></td>
+              </tr>
+            `).join('') || '<tr><td colspan="6" class="muted">No investigations active.</td></tr>'}
+          </tbody>
+        </table>
+      </div>
+    </div>
+  `;
+}
+
+function renderTraffic() {
+  return `
+    <div class="page-head">
+      <div><h1>Live Traffic Stream</h1><div class="muted">Simulated packet telemetry (hover table to pause without losing state)</div></div>
+      <button type="button" class="btn ${state.trafficRunning ? 'btn-danger' : 'btn-success'}" data-action="toggle-traffic">
+        ${state.trafficRunning ? 'Pause Stream' : 'Resume Stream'}
+      </button>
+    </div>
+    <search class="toolbar" aria-label="Filter traffic">
+      <input class="input" style="min-width:220px" aria-label="Search traffic flows" placeholder="Filter IP, SNI, note..." value="${esc(state.filters.trafficSearch)}" data-filter="trafficSearch" />
+      <select class="select" aria-label="Filter by protocol" data-filter-select="trafficProto">
+        <option value="all" ${state.filters.trafficProto === 'all' ? 'selected' : ''}>All Protocols</option>
+        <option value="TCP" ${state.filters.trafficProto === 'TCP' ? 'selected' : ''}>TCP</option>
+        <option value="UDP" ${state.filters.trafficProto === 'UDP' ? 'selected' : ''}>UDP</option>
+        <option value="SMB" ${state.filters.trafficProto === 'SMB' ? 'selected' : ''}>SMB</option>
+        <option value="DNS" ${state.filters.trafficProto === 'DNS' ? 'selected' : ''}>DNS</option>
+        <option value="ICMP" ${state.filters.trafficProto === 'ICMP' ? 'selected' : ''}>ICMP</option>
+      </select>
+    </search>
+    <div id="traffic-card" class="card" style="padding:0">
+      <div tabindex="0" role="region" aria-label="Live network traffic" class="table-wrap">
+        <table>
+          <thead><tr><th scope="col">Time</th><th scope="col">Flow</th><th scope="col">Proto / SNI</th><th scope="col">Class</th><th scope="col">Note</th><th scope="col">Action</th></tr></thead>
+          <tbody id="traffic-tbody">${renderTrafficRows()}</tbody>
+        </table>
+      </div>
+    </div>
+  `;
+}
+
+function renderFirewall() {
+  return `
+    <div class="page-head">
+      <div><h1>Firewall Console</h1><div class="muted">Simulated perimeter &amp; host block rules</div></div>
+      <button type="button" class="btn btn-primary" data-action="open-modal" data-type="newRule">+ Add Block Rule</button>
+    </div>
+    <div class="card" style="padding:0">
+      <div tabindex="0" role="region" aria-label="Firewall rules" class="table-wrap">
+        <table>
+          <thead><tr><th scope="col">ID</th><th scope="col">IP / CIDR</th><th scope="col">Direction</th><th scope="col">Reason</th><th scope="col">State</th><th scope="col">Actions</th></tr></thead>
+          <tbody>
+            ${state.firewallRules.map(r => `
+              <tr>
+                <td class="mono">${esc(r.id)}</td>
+                <td class="mono"><strong>${esc(r.ip)}</strong></td>
+                <td class="mono">${esc(r.direction)}</td>
+                <td>${esc(r.reason)}</td>
+                <td><span class="badge ${r.enabled ? 'st-enabled' : 'st-disabled'}">${r.enabled ? 'enabled' : 'disabled'}</span></td>
+                <td>
+                  <div style="display:flex;gap:6px">
+                    <button type="button" class="btn btn-sm" data-action="toggle-rule" data-id="${esc(r.id)}">${r.enabled ? 'Disable' : 'Enable'}</button>
+                    <button type="button" class="btn btn-sm btn-danger" data-action="delete-rule" data-id="${esc(r.id)}">Delete</button>
+                  </div>
+                </td>
+              </tr>
+            `).join('') || '<tr><td colspan="6" class="muted">No firewall rules configured.</td></tr>'}
+          </tbody>
+        </table>
+      </div>
+    </div>
+  `;
+}
+
+function renderDevices() {
+  return `
+    <div class="page-head">
+      <div><h1>Device Inspector</h1><div class="muted">Monitored endpoints, EDR health, and host isolation controls</div></div>
+    </div>
+    <div class="card" style="padding:0">
+      <div tabindex="0" role="region" aria-label="Monitored devices" class="table-wrap">
+        <table>
+          <thead><tr><th scope="col">Hostname</th><th scope="col">IP</th><th scope="col">User</th><th scope="col">EDR</th><th scope="col">Tier</th><th scope="col">Risk</th><th scope="col">State</th><th scope="col">Action</th></tr></thead>
+          <tbody>
+            ${state.devices.map(d => `
+              <tr class="selectable" data-action="open-drawer" data-type="device" data-id="${esc(d.id)}">
+                <td><strong>${esc(d.hostname)}</strong></td>
+                <td class="mono">${esc(d.ip)}</td>
+                <td class="mono">${esc(d.user)}</td>
+                <td>${esc(d.edr)}</td>
+                <td>${isTier0Device(d) ? `<span class="badge sev-critical">${esc(d.tier)}</span>` : esc(d.tier)}</td>
+                <td><span class="badge sev-${esc(d.risk)}">${esc(d.risk)}</span></td>
+                <td><span class="badge ${d.isolated ? 'st-isolated' : 'st-online'}">${d.isolated ? 'isolated' : 'online'}</span></td>
+                <td><button type="button" class="btn btn-sm ${d.isolated ? 'btn-success' : 'btn-danger'}" data-action="toggle-isolate" data-id="${esc(d.id)}">${d.isolated ? 'Restore' : 'Isolate'}</button></td>
+              </tr>
+            `).join('')}
+          </tbody>
+        </table>
+      </div>
+    </div>
+  `;
+}
+
+function renderIntel() {
+  return `
+    <div class="page-head">
+      <div><h1>Threat Intelligence</h1><div class="muted">Indicator reputation, threat feeds, and one-click blocking</div></div>
+      <button type="button" class="btn btn-primary" data-action="open-modal" data-type="newIoc">+ Add Threat IOC</button>
+    </div>
+    <search class="toolbar" aria-label="Filter threat intelligence">
+      <input class="input" style="min-width:240px" aria-label="Search IOCs" placeholder="Search indicator, tag, source..." value="${esc(state.filters.intelSearch)}" data-filter="intelSearch" />
+    </search>
+    <div class="card" style="padding:0">
+      <div tabindex="0" role="region" aria-label="Threat intelligence IOCs" class="table-wrap">
+        <table>
+          <thead><tr><th scope="col">Indicator</th><th scope="col">Type</th><th scope="col">Reputation</th><th scope="col">Score</th><th scope="col">Source</th><th scope="col">Tags</th><th scope="col">Action</th></tr></thead>
+          <tbody id="intel-tbody">${renderIntelRows()}</tbody>
+        </table>
+      </div>
+    </div>
+  `;
+}
+
+function renderAiLab() {
+  const ai = state.aiOutput;
+  return `
+    <div class="page-head">
+      <div><h1>AI Lab &amp; Reports</h1><div class="muted">Simulated AI triage playbooks and clean JSON posture exports</div></div>
+      <button type="button" class="btn btn-primary" data-action="export-all">Export Clean JSON Report</button>
+    </div>
+    <div class="grid-2">
+      <section class="card" aria-labelledby="ai-heading">
+        <h2 id="ai-heading" style="margin:0 0 10px;font-size:15px">AI Triage Output</h2>
+        ${ai ? `
+          <div class="mono" style="color:var(--cyan);margin-bottom:6px">Target: ${esc(ai.target)} · Risk Score: ${esc(ai.riskScore)}/100</div>
+          <p>${esc(ai.summary)}</p>
+          <ol style="padding-left:18px;margin:8px 0 0">${ai.steps.map(s => `<li>${esc(s)}</li>`).join('')}</ol>
+        ` : `<p class="muted">No AI analysis run yet. Select any alert and click <strong>Analyze with AI</strong>.</p>
+             <button type="button" class="btn btn-sm btn-primary" data-action="run-ai" data-id="${esc(state.activeAlertId)}">Analyze ${esc(state.activeAlertId)}</button>`}
+      </section>
+      <section class="card" aria-labelledby="rep-heading">
+        <h2 id="rep-heading" style="margin:0 0 10px;font-size:15px">Generated Reports</h2>
+        ${state.reports.map(r => `
+          <div class="attn-item">
+            <div><strong>${esc(r.title)}</strong><div class="mono dim">${esc(r.id)} · ${esc(r.createdAt)}</div><div class="muted">${esc(r.summary)}</div></div>
+          </div>
+        `).join('')}
+      </section>
+    </div>
+  `;
+}
+
+function renderAudit() {
+  return `
+    <div class="page-head"><div><h1>Audit Log</h1><div class="muted">Complete record of analyst actions across all workspaces</div></div></div>
+    <search class="toolbar" aria-label="Filter audit log">
+      <input class="input" style="min-width:240px" aria-label="Filter audit log" placeholder="Filter action, target, detail..." value="${esc(state.filters.auditSearch)}" data-filter="auditSearch" />
+    </search>
+    <div class="card" style="padding:0">
+      <div tabindex="0" role="region" aria-label="Audit log table" class="table-wrap">
+        <table>
+          <thead><tr><th scope="col">ID</th><th scope="col">Timestamp</th><th scope="col">Actor</th><th scope="col">Action</th><th scope="col">Target</th><th scope="col">Detail</th></tr></thead>
+          <tbody id="audit-tbody">${renderAuditRows()}</tbody>
+        </table>
+      </div>
+    </div>
+  `;
+}
+
+function renderAccount() {
+  const mode = getThemeMode();
+  return `
+    <div class="page-head"><div><h1>Account &amp; Preferences</h1><div class="muted">Workspace settings, persistence, and demo reset</div></div></div>
+    <div class="grid-2">
+      <section class="card" aria-labelledby="prof-heading">
+        <h2 id="prof-heading" style="margin:0 0 10px;font-size:15px">Analyst Profile &amp; Theme</h2>
+        <p>Signed in as <strong class="mono">${esc(state.analystName)}</strong> (Simulated SOC Analyst)</p>
+        <label class="field-label" for="themeSelect">Color Scheme Preference</label>
+        <select id="themeSelect" class="select" data-action="set-theme">
+          <option value="system" ${mode === 'system' ? 'selected' : ''}>System Default</option>
+          <option value="dark" ${mode === 'dark' ? 'selected' : ''}>Dark</option>
+          <option value="light" ${mode === 'light' ? 'selected' : ''}>Light</option>
+        </select>
+      </section>
+      <section class="card" aria-labelledby="data-heading">
+        <h2 id="data-heading" style="margin:0 0 10px;font-size:15px">Demo Data &amp; Persistence</h2>
+        <p class="muted">All changes are saved in browser <code>localStorage</code>.</p>
+        <div class="toolbar" style="margin-bottom:0">
+          <button type="button" class="btn btn-primary" data-action="export-all">Export JSON</button>
+          <button type="button" class="btn btn-danger" data-action="reset-demo">Reset Demo Data</button>
+        </div>
+      </section>
+    </div>
+  `;
+}
+
+function openDrawer(type, id) {
+  uiState.drawer = { type, id };
+  uiState.drawerTab = 'summary';
+  renderInspectorDialog();
+}
+
+function renderInspectorDialog() {
+  const dlg = document.getElementById('inspector-dialog');
+  if (!uiState.drawer) { if (dlg.open) dlg.close(); return; }
+  const { type, id } = uiState.drawer;
+  const tab = uiState.drawerTab || 'summary';
+  let title = 'Inspector';
+  let body = '';
+
+  if (type === 'alert') {
+    const a = state.alerts.find(x => x.id === id);
+    if (a) {
+      title = `Alert ${a.id}`;
+      const tabContent = tab === 'summary' ? `
+        <div class="kv-grid">
+          <div class="kv-k">Severity</div><div><span class="badge sev-${esc(a.severity)}">${esc(a.severity)}</span></div>
+          <div class="kv-k">Status</div><div><span class="badge st-${esc(a.status)}">${esc(a.status)}</span></div>
+          <div class="kv-k">MITRE</div><div class="mono">${esc(a.mitre)}</div>
+          <div class="kv-k">Source IP</div><div style="display:flex;gap:6px;flex-wrap:wrap"><button type="button" class="chip" data-action="intel-lookup" data-ip="${esc(a.sourceIp)}">${esc(a.sourceIp)}</button><button type="button" class="btn btn-sm" data-action="traffic-lookup" data-ip="${esc(a.sourceIp)}">Flows</button></div>
+          <div class="kv-k">Dest IP</div><div class="mono" style="display:flex;gap:6px;flex-wrap:wrap;align-items:center"><span>${esc(a.destIp)}:${esc(a.port)} (${esc(a.protocol)})</span><button type="button" class="btn btn-sm" data-action="traffic-lookup" data-ip="${esc(a.destIp)}">Flows</button></div>
+          <div class="kv-k">Device</div><div><button type="button" class="chip" data-action="open-drawer" data-type="device" data-id="${esc(a.deviceId)}">${esc(a.deviceId)}</button></div>
+        </div>
+        <p>${esc(a.summary)}</p>
+      ` : `<pre tabindex="0" class="mono" style="white-space:pre-wrap;background:var(--bg-elevated);padding:10px;border-radius:6px;overflow:auto">${esc(JSON.stringify(a, null, 2))}</pre>`;
+      body = `
+        <h2 style="margin:0 0 6px;font-size:15px">${esc(a.title)}</h2>
+        <div class="tabs">
+          <button type="button" class="tab-btn ${tab === 'summary' ? 'active' : ''}" data-action="drawer-tab" data-tab="summary">Summary</button>
+          <button type="button" class="tab-btn ${tab === 'raw' ? 'active' : ''}" data-action="drawer-tab" data-tab="raw">Raw JSON</button>
+        </div>
+        ${tabContent}
+        <div class="toolbar" style="margin-top:14px">
+          <button type="button" class="btn btn-sm btn-primary" data-action="escalate-alert" data-id="${esc(a.id)}">${a.incidentId ? 'View ' + esc(a.incidentId) : 'Convert to Incident'}</button>
+          <button type="button" class="btn btn-sm" data-action="investigate-alert" data-id="${esc(a.id)}">Open Investigation</button>
+          <button type="button" class="btn btn-sm btn-danger" data-action="block-ip" data-ip="${esc(a.sourceIp)}">Block Source IP</button>
+          <button type="button" class="btn btn-sm" data-action="run-ai" data-id="${esc(a.id)}">Analyze with AI</button>
+        </div>
+      `;
+    }
+  } else if (type === 'incident') {
+    const inc = state.incidents.find(x => x.id === id);
+    if (inc) {
+      title = `Incident ${inc.id}`;
+      body = `
+        <h2 style="margin:0 0 6px;font-size:15px">${esc(inc.title)}</h2>
+        <div style="display:flex;justify-content:space-between;align-items:center;gap:8px;flex-wrap:wrap;margin-bottom:8px">
+          <p style="margin:0"><span class="badge sev-${esc(inc.severity)}">${esc(inc.priority)}</span> <span class="badge st-${esc(inc.status)}">${esc(inc.status)}</span></p>
+          <button type="button" class="btn btn-sm btn-primary" data-action="copy-handoff" data-id="${esc(inc.id)}">Copy Shift Handoff</button>
+        </div>
+        <div class="toolbar">
+          ${['open', 'investigating', 'contained', 'resolved'].map(st => `<button type="button" class="btn btn-sm" data-action="inc-status" data-id="${esc(inc.id)}" data-status="${st}">${st}</button>`).join('')}
+        </div>
+        <h3 style="font-size:13px">Timeline</h3>
+        <div class="timeline">${inc.timeline.map(t => `<div class="tl-item mono">${esc(t)}</div>`).join('')}</div>
+        <h3 style="font-size:13px">Notes</h3>
+        <ul>${inc.notes.map(n => `<li>${esc(n)}</li>`).join('')}</ul>
+        <label class="field-label" for="incNote">Add Investigation Note</label>
+        <textarea id="incNote" class="textarea" placeholder="Add investigation note..."></textarea>
+        <button type="button" class="btn btn-sm btn-primary" style="margin-top:8px" data-action="add-inc-note" data-id="${esc(inc.id)}">Add Note</button>
+      `;
+    }
+  } else if (type === 'investigation') {
+    const inv = state.investigations.find(x => x.id === id);
+    if (inv) {
+      title = `Investigation ${inv.id}`;
+      body = `
+        <h2 style="margin:0 0 6px;font-size:15px">${esc(inv.title)}</h2>
+        <p><span class="badge st-${esc(inv.status)}">${esc(inv.status)}</span> · Owner: ${esc(inv.owner)}</p>
+        <div class="toolbar">${inv.iocs.map(ip => `<button type="button" class="chip" data-action="intel-lookup" data-ip="${esc(ip)}">${esc(ip)}</button>`).join('')}</div>
+        <h3 style="font-size:13px">Evidence</h3>
+        <ul>${inv.evidence.map(e => `<li class="mono">${esc(e)}</li>`).join('') || '<li class="muted">None</li>'}</ul>
+        <h3 style="font-size:13px">Findings</h3>
+        <ul>${inv.notes.map(n => `<li>${esc(n)}</li>`).join('')}</ul>
+        <label class="field-label" for="invNote">Add Finding</label>
+        <textarea id="invNote" class="textarea" placeholder="Add finding..."></textarea>
+        <button type="button" class="btn btn-sm btn-primary" style="margin-top:8px" data-action="add-inv-note" data-id="${esc(inv.id)}">Save Finding</button>
+      `;
+    }
+  } else if (type === 'device') {
+    const d = state.devices.find(x => x.id === id);
+    const relAlerts = state.alerts.filter(a => a.deviceId === id);
+    if (d) {
+      title = `Asset ${d.hostname}`;
+      body = `
+        <div class="kv-grid">
+          <div class="kv-k">IP</div><div class="mono">${esc(d.ip)}</div>
+          <div class="kv-k">MAC</div><div class="mono">${esc(d.mac)}</div>
+          <div class="kv-k">OS</div><div>${esc(d.os)}</div>
+          <div class="kv-k">User</div><div class="mono">${esc(d.user)}</div>
+          <div class="kv-k">EDR</div><div>${esc(d.edr)}</div>
+          <div class="kv-k">Processes</div><div class="mono">${esc(d.procs.join(', '))}</div>
+          <div class="kv-k">Ports</div><div class="mono">${esc(d.ports.join(', '))}</div>
+          <div class="kv-k">Risk</div><div><span class="badge sev-${esc(d.risk)}">${esc(d.risk)}</span></div>
+        </div>
+        <div class="toolbar"><button type="button" class="btn btn-sm ${d.isolated ? 'btn-success' : 'btn-danger'}" data-action="toggle-isolate" data-id="${esc(d.id)}">${d.isolated ? 'Restore Device' : 'Isolate Device'}</button></div>
+        <h3 style="font-size:13px">Associated Alerts (${relAlerts.length})</h3>
+        <ul>${relAlerts.map(a => `<li><button type="button" class="chip" data-action="open-drawer" data-type="alert" data-id="${esc(a.id)}">${esc(a.id)}</button> ${esc(a.title)} (${esc(a.severity)})</li>`).join('') || '<li class="muted">None</li>'}</ul>
+      `;
+    }
+  }
+
+  dlg.innerHTML = `
+    <div class="dialog-head">
+      <h1 id="inspector-title">${esc(title)}</h1>
+      <form method="dialog"><button type="submit" class="btn btn-sm">Close</button></form>
+    </div>
+    ${body}
+  `;
+  if (!dlg.open) dlg.showModal();
+}
+
+function openActionModal(type, extra = {}) {
+  uiState.modal = { type, ...extra };
+  const dlg = document.getElementById('action-dialog');
+  let title = 'Dialog';
+  let fields = '';
+  let submitLabel = 'Save';
+  let submitClass = 'btn-primary';
+
+  if (type === 'newRule') {
+    title = 'Add Firewall Block Rule';
+    fields = `
+      <label class="field-label" for="fwIp">IPv4 / CIDR Address</label>
+      <input id="fwIp" class="input input-full" placeholder="e.g. 203.0.113.5" autofocus />
+      <div id="modalErr" class="field-err"></div>
+      <label class="field-label" for="fwReason">Reason</label>
+      <input id="fwReason" class="input input-full" placeholder="Analyst block reason" />
+    `;
+  } else if (type === 'newIncident') {
+    title = 'Create Incident';
+    fields = `
+      <label class="field-label" for="incTitle">Incident Title</label>
+      <input id="incTitle" class="input input-full" placeholder="Incident title" autofocus />
+      <div id="modalErr" class="field-err"></div>
+      <label class="field-label" for="incSev">Severity</label>
+      <select id="incSev" class="select input-full">
+        <option value="critical">Critical (P1)</option>
+        <option value="high">High (P2)</option>
+        <option value="medium">Medium (P3)</option>
+        <option value="low">Low (P4)</option>
+      </select>
+    `;
+  } else if (type === 'newInvestigation') {
+    title = 'New Investigation';
+    fields = `
+      <label class="field-label" for="invTitle">Investigation Title</label>
+      <input id="invTitle" class="input input-full" placeholder="Investigation title" autofocus />
+      <div id="modalErr" class="field-err"></div>
+    `;
+  } else if (type === 'newIoc') {
+    title = 'Add Threat IOC';
+    fields = `
+      <label class="field-label" for="iocVal">Indicator (IPv4 / Domain)</label>
+      <input id="iocVal" class="input input-full" placeholder="IP or domain" autofocus />
+      <div id="modalErr" class="field-err"></div>
+      <label class="field-label" for="iocTags">Tags (comma-separated)</label>
+      <input id="iocTags" class="input input-full" placeholder="c2, scanner" />
+    `;
+  } else if (type === 'closeVerdict') {
+    const a = state.alerts.find(x => x.id === extra.alertId);
+    title = `Close ${a ? a.id : 'Alert'} with Verdict`;
+    submitLabel = 'Confirm Closure';
+    submitClass = 'btn-success';
+    fields = `
+      <p class="muted" style="margin-top:0">${a ? esc(a.title) : ''}</p>
+      <label class="field-label" for="verdictSel">Analyst Verdict</label>
+      <select id="verdictSel" class="select input-full" autofocus>
+        <option value="true_positive">True Positive (Confirmed Threat)</option>
+        <option value="benign">Benign / Authorized Activity</option>
+        <option value="false_positive">False Positive (Rule Tuning)</option>
+      </select>
+      <label class="field-label" for="verdictNote" style="margin-top:10px">Closure Note</label>
+      <textarea id="verdictNote" class="textarea" placeholder="Document evidence or why this alert was closed..."></textarea>
+      <div id="modalErr" class="field-err"></div>
+    `;
+  } else if (type === 'confirmIsolate') {
+    const d = state.devices.find(x => x.id === extra.deviceId);
+    title = `Tier-0 Isolation Guardrail`;
+    submitLabel = 'Isolate Tier-0 Host';
+    submitClass = 'btn-danger';
+    fields = `
+      <p style="margin-top:0;color:var(--red);font-weight:600">Warning: ${esc(d?.hostname)} is a ${esc(d?.tier)} asset.</p>
+      <p class="muted">Isolating this host may disrupt enterprise authentication or core services. Type <strong class="mono">${esc(d?.hostname)}</strong> to confirm.</p>
+      <label class="field-label" for="tier0Confirm">Confirm Hostname</label>
+      <input id="tier0Confirm" class="input input-full" placeholder="${esc(d?.hostname)}" autofocus />
+      <div id="modalErr" class="field-err"></div>
+    `;
+  } else if (type === 'handoffPreview') {
+    title = 'Shift Handoff Markdown';
+    submitLabel = 'Done';
+    fields = `
+      <p class="muted" style="margin-top:0">Copy the Markdown summary below for your shift handoff:</p>
+      <textarea id="handoffText" class="textarea mono" style="min-height:220px" readonly>${esc(extra.markdown || '')}</textarea>
+    `;
+  }
+
+  dlg.innerHTML = `
+    <div class="dialog-head">
+      <h1 id="action-modal-title">${esc(title)}</h1>
+      <form method="dialog"><button type="submit" class="btn btn-sm">Close</button></form>
+    </div>
+    <form id="actionModalForm">
+      ${fields}
+      <div style="display:flex;justify-content:flex-end;gap:8px;margin-top:16px">
+        <button type="button" class="btn" data-action="close-modal">Cancel</button>
+        <button type="submit" class="btn ${submitClass}">${submitLabel}</button>
+      </div>
+    </form>
+  `;
+  if (!dlg.open) dlg.showModal();
+}
+
+function openCmdPalette() {
+  const dlg = document.getElementById('cmd-dialog');
+  dlg.innerHTML = `
+    <div class="dialog-head">
+      <h1 id="cmd-modal-title">Command Palette</h1>
+      <form method="dialog"><button type="submit" class="btn btn-sm">Close</button></form>
+    </div>
+    <label class="visually-hidden" for="cmdInput">Search commands or IPs</label>
+    <input id="cmdInput" class="input input-full" placeholder="Type view name, 'playbook', or an IP address..." autofocus />
+    <div id="cmdList" class="cmd-list"></div>
+  `;
+  renderCmdItems('');
+  if (!dlg.open) dlg.showModal();
+}
+
+function renderCmdItems(query) {
+  const listEl = document.getElementById('cmdList');
+  if (!listEl) return;
+  const q = (query || '').trim().toLowerCase();
+  const commands = [
+    { label: 'Go to Security Overview', action: 'nav', view: 'overview' },
+    { label: 'Go to Triage & Alerts', action: 'nav', view: 'alerts' },
+    { label: 'Go to Incident Management', action: 'nav', view: 'incidents' },
+    { label: 'Go to Live Traffic Stream', action: 'nav', view: 'traffic' },
+    { label: 'Go to Firewall Console', action: 'nav', view: 'firewall' },
+    { label: 'Go to Device Inspector', action: 'nav', view: 'devices' },
+    { label: 'Go to Threat Intelligence', action: 'nav', view: 'intel' },
+    { label: 'Run Containment Playbook (WKSTN-FIN-02)', action: 'run-playbook' }
+  ];
+  const filtered = commands.filter(c => !q || c.label.toLowerCase().includes(q));
+  if (isValidIpOrCidr(q) && !isProtectedIp(q)) {
+    filtered.unshift({ label: `Block IP ${q}`, action: 'block-ip', ip: q });
+  }
+  listEl.innerHTML = filtered.map(c => `
+    <button type="button" class="btn cmd-item" data-cmd-action="${esc(c.action)}" ${c.view ? `data-view="${esc(c.view)}"` : ''} ${c.ip ? `data-ip="${esc(c.ip)}"` : ''}>
+      <span>${esc(c.label)}</span>
+      <span class="kbd">Enter</span>
+    </button>
+  `).join('') || '<div class="muted">No matching commands.</div>';
+}
+
+function closeAllDialogs() {
+  uiState.drawer = null;
+  uiState.modal = null;
+  ['inspector-dialog', 'action-dialog', 'cmd-dialog'].forEach(id => {
+    const dlg = document.getElementById(id);
+    if (dlg && dlg.open) dlg.close();
+  });
+}
+
+function renderBulkBar() {
+  const root = document.getElementById('bulk-root');
+  if (!root) return;
+  if (!state.selectedAlerts.length) { root.innerHTML = ''; return; }
+  root.innerHTML = `
+    <div class="bulk-bar">
+      <span class="mono">${state.selectedAlerts.length} selected</span>
+      <button type="button" class="btn btn-sm btn-primary" data-action="bulk-ack">Acknowledge</button>
+      <button type="button" class="btn btn-sm btn-success" data-action="bulk-resolve">Resolve</button>
+      <button type="button" class="btn btn-sm" data-action="bulk-clear">Clear</button>
+    </div>
+  `;
+}
+
+function render() {
+  hoverTraffic = false;
+  const groups = [
+    { label: 'Monitor', items: [
+      { id: 'overview', label: 'Security Overview', icon: 'overview' },
+      { id: 'alerts', label: 'Triage & Alerts', icon: 'alerts', badge: state.alerts.filter(a => a.status !== 'resolved').length },
+      { id: 'traffic', label: 'Live Traffic Stream', icon: 'traffic' }
+    ]},
+    { label: 'Respond', items: [
+      { id: 'incidents', label: 'Incident Management', icon: 'incidents', badge: state.incidents.filter(i => i.status !== 'resolved' && i.status !== 'closed').length },
+      { id: 'investigations', label: 'Investigations', icon: 'investigations', badge: state.investigations.length },
+      { id: 'firewall', label: 'Firewall Console', icon: 'firewall', badge: state.firewallRules.filter(r => r.enabled).length }
+    ]},
+    { label: 'Context', items: [
+      { id: 'devices', label: 'Device Inspector', icon: 'devices', badge: state.devices.length },
+      { id: 'intel', label: 'Threat Intelligence', icon: 'intel' },
+      { id: 'ailab', label: 'AI Lab & Reports', icon: 'ailab' }
+    ]},
+    { label: 'Admin', items: [
+      { id: 'audit', label: 'Audit Log', icon: 'audit', badge: state.auditLog.length },
+      { id: 'account', label: 'Account & Prefs', icon: 'account' }
+    ]}
+  ];
+  const views = {
+    overview: renderOverview, alerts: renderAlerts, incidents: renderIncidents,
+    investigations: renderInvestigations, traffic: renderTraffic, firewall: renderFirewall,
+    devices: renderDevices, intel: renderIntel, ailab: renderAiLab, audit: renderAudit, account: renderAccount
+  };
+
+  const effTheme = getEffectiveTheme();
+  document.getElementById('app').innerHTML = `
+    <div class="app-shell">
+      <nav class="sidebar" aria-label="Primary SOC Navigation">
+        <div class="brand">
+          <div class="brand-mark">ZN</div>
+          <div><div class="brand-title">Zizo_NetVerse</div><div class="brand-sub">SOC Analyst Workstation</div></div>
+        </div>
+        ${groups.map(g => `
+          <div class="nav-group">${g.label}</div>
+          ${g.items.map(n => `
+            <button type="button" class="nav-btn" ${state.view === n.id ? 'aria-current="page"' : ''} data-action="nav" data-view="${n.id}">
+              <span class="nav-left">${ico(n.icon)}<span>${n.label}</span></span>
+              ${n.badge !== undefined ? `<span class="nav-badge">${n.badge}</span>` : ''}
+            </button>
+          `).join('')}
+        `).join('')}
+      </nav>
+      <div class="main-wrap">
+        <header class="topbar">
+          <div class="topbar-left">
+            <button type="button" class="cmd-trigger" data-action="open-cmd" aria-label="Open Command Palette">
+              <span>Search alerts, IPs, or actions...</span>
+              <span class="kbd">⌘K /</span>
+            </button>
+            <span class="live-pill">
+              <span class="pulse-dot ${state.trafficRunning ? '' : 'paused'}"></span>
+              ${state.trafficRunning ? 'LIVE' : 'PAUSED'} · <span id="live-clock">${new Date().toISOString().slice(11, 19)} UTC</span>
+            </span>
+          </div>
+          <div class="topbar-right">
+            <span class="poc-pill">SIMULATED POC</span>
+            <button type="button" class="btn btn-sm" aria-label="View open alerts" data-action="nav" data-view="alerts">${ico('bell')} ${state.alerts.filter(a => a.status === 'open').length}</button>
+            <button type="button" class="btn btn-sm" data-action="toggle-theme">${ico('sun')} ${effTheme === 'dark' ? 'Light' : 'Dark'}</button>
+            <span class="mono muted">${esc(state.analystName)}</span>
+          </div>
+        </header>
+        <main id="main-content" tabindex="-1" class="content">${(views[state.view] || renderOverview)()}</main>
+      </div>
+    </div>
+  `;
+
+  const trafficCard = document.getElementById('traffic-card');
+  if (trafficCard) {
+    trafficCard.addEventListener('mouseenter', () => { hoverTraffic = true; });
+    trafficCard.addEventListener('mouseleave', () => { hoverTraffic = false; });
+  }
+  renderBulkBar();
+  if (uiState.drawer) renderInspectorDialog();
+}
+
+// Unified Action Delegation
+function handleAction(target) {
+  const act = target.dataset.action;
+  if (!act) return;
+  if (act === 'nav') {
+    state.view = target.dataset.view;
+    closeAllDialogs();
+    saveState();
+    render();
+  } else if (act === 'open-cmd') {
+    openCmdPalette();
+  } else if (act === 'open-drawer') {
+    openDrawer(target.dataset.type, target.dataset.id);
+  } else if (act === 'drawer-tab') {
+    uiState.drawerTab = target.dataset.tab;
+    renderInspectorDialog();
+  } else if (act === 'open-modal') {
+    openActionModal(target.dataset.type);
+  } else if (act === 'close-modal') {
+    uiState.modal = null;
+    const dlg = document.getElementById('action-dialog');
+    if (dlg.open) dlg.close();
+  } else if (act === 'toggle-theme') {
+    const next = getEffectiveTheme() === 'dark' ? 'light' : 'dark';
+    const sysDark = window.matchMedia('(prefers-color-scheme: dark)').matches;
+    setThemeMode((next === 'dark') === sysDark ? 'system' : next);
+    logAudit('PREF_UPDATE', 'theme', next);
+    saveState();
+    render();
+  } else if (act === 'toggle-traffic') {
+    state.trafficRunning = !state.trafficRunning;
+    saveState();
+    render();
+  } else if (act === 'select-alert') {
+    state.activeAlertId = target.dataset.id;
+    saveState();
+    render();
+  } else if (act === 'run-playbook') {
+    runContainmentPlaybook();
+  } else if (act === 'block-ip') {
+    blockIp(target.dataset.ip, 'Analyst block');
+  } else if (act === 'intel-lookup') {
+    state.filters.intelSearch = target.dataset.ip;
+    state.view = 'intel';
+    closeAllDialogs();
+    saveState();
+    render();
+  } else if (act === 'traffic-lookup') {
+    state.filters.trafficSearch = target.dataset.ip;
+    state.view = 'traffic';
+    closeAllDialogs();
+    saveState();
+    render();
+  } else if (act === 'link-alert-incident') {
+    linkAlertToIncident(target.dataset.id, target.dataset.inc);
+  } else if (act === 'open-verdict') {
+    openActionModal('closeVerdict', { alertId: target.dataset.id });
+  } else if (act === 'copy-handoff') {
+    copyShiftHandoff(target.dataset.id);
+  } else if (act === 'resolve-alert') {
+    const a = state.alerts.find(x => x.id === target.dataset.id);
+    if (a) {
+      const prev = a.status;
+      a.status = 'resolved';
+      logAudit('ALERT_RESOLVED', a.id, a.title);
+      saveState();
+      render();
+      showToast(`Resolved ${a.id}`, () => { a.status = prev; saveState(); render(); });
+    }
+  } else if (act === 'bulk-ack' || act === 'bulk-resolve') {
+    if (!state.selectedAlerts.length) return showToast('Select at least one alert.');
+    const st = act === 'bulk-ack' ? 'acknowledged' : 'resolved';
+    if (st === 'resolved' && !confirm(`Resolve ${state.selectedAlerts.length} selected alert(s)?`)) return;
+    state.selectedAlerts.forEach(id => { const a = state.alerts.find(x => x.id === id); if (a) a.status = st; });
+    logAudit('ALERT_BULK_' + st.toUpperCase(), state.selectedAlerts.join(','), `Updated ${state.selectedAlerts.length} alerts`);
+    state.selectedAlerts = [];
+    saveState();
+    render();
+    showToast(`Updated selected alerts to ${st}.`);
+  } else if (act === 'bulk-clear') {
+    state.selectedAlerts = [];
+    saveState();
+    render();
+  } else if (act === 'escalate-alert') {
+    convertAlertToIncident(target.dataset.id);
+  } else if (act === 'investigate-alert') {
+    convertAlertToInvestigation(target.dataset.id);
+  } else if (act === 'run-ai') {
+    const alert = state.alerts.find(a => a.id === target.dataset.id) || state.alerts[0];
+    if (!alert) return;
+    state.aiOutput = {
+      target: alert.id,
+      summary: `Simulated AI Triage for ${alert.id} (${alert.title}): ${alert.sourceIp} -> ${alert.destIp}:${alert.port} (${alert.protocol}) [${alert.mitre}].`,
+      riskScore: alert.severity === 'critical' ? 92 : alert.severity === 'high' ? 76 : 45,
+      steps: [`1. Check ${alert.sourceIp} in Threat Intelligence.`, `2. Inspect ${alert.deviceId} (${alert.host}).`, `3. Isolate host if lateral movement is confirmed.`]
+    };
+    logAudit('AI_ANALYSIS', alert.id, 'Generated simulated AI triage');
+    closeAllDialogs();
+    state.view = 'ailab';
+    saveState();
+    render();
+  } else if (act === 'toggle-rule') {
+    const r = state.firewallRules.find(x => x.id === target.dataset.id);
+    if (r) { r.enabled = !r.enabled; logAudit('FIREWALL_TOGGLE', r.ip, r.enabled ? 'enabled' : 'disabled'); saveState(); render(); }
+  } else if (act === 'delete-rule') {
+    const r = state.firewallRules.find(x => x.id === target.dataset.id);
+    if (!r || !confirm(`Delete firewall rule ${r.id} (${r.ip})?`)) return;
+    state.firewallRules = state.firewallRules.filter(x => x.id !== r.id);
+    logAudit('FIREWALL_DELETE', r.ip, `Deleted ${r.id}`);
+    saveState();
+    render();
+    showToast(`Deleted rule ${r.id}`, () => { state.firewallRules.unshift(r); saveState(); render(); });
+  } else if (act === 'toggle-isolate') {
+    const d = state.devices.find(x => x.id === target.dataset.id);
+    if (!d) return;
+    if (!d.isolated && isTier0Device(d)) {
+      openActionModal('confirmIsolate', { deviceId: d.id });
+      return;
+    }
+    if (!d.isolated && !confirm(`Isolate ${d.hostname} (${d.ip})?`)) return;
+    d.isolated = !d.isolated;
+    logAudit('DEVICE_ISOLATION', d.id, `${d.hostname} ${d.isolated ? 'isolated' : 'restored'}`);
+    saveState();
+    render();
+    showToast(`${d.hostname} ${d.isolated ? 'isolated' : 'restored'}.`);
+  } else if (act === 'inc-status') {
+    const inc = state.incidents.find(x => x.id === target.dataset.id);
+    const st = target.dataset.status;
+    if (inc) {
+      inc.status = st;
+      inc.timeline.push(`${new Date().toISOString()} — Status changed to ${st}`);
+      if (st === 'resolved') inc.alertIds.forEach(aid => { const a = state.alerts.find(x => x.id === aid); if (a) a.status = 'resolved'; });
+      logAudit('INCIDENT_STATUS', inc.id, `Status -> ${st}`);
+      saveState();
+      render();
+    }
+  } else if (act === 'add-inc-note') {
+    const v = document.getElementById('incNote')?.value.trim();
+    const inc = state.incidents.find(x => x.id === target.dataset.id);
+    if (v && inc) { inc.notes.push(v); inc.timeline.push(`${new Date().toISOString()} — Note added`); logAudit('INCIDENT_NOTE', inc.id, v); saveState(); renderInspectorDialog(); }
+  } else if (act === 'add-inv-note') {
+    const v = document.getElementById('invNote')?.value.trim();
+    const inv = state.investigations.find(x => x.id === idFrom(target));
+    if (v && inv) { inv.notes.push(v); logAudit('INVESTIGATION_NOTE', inv.id, v); saveState(); renderInspectorDialog(); }
+  } else if (act === 'export-all') {
+    const blob = new Blob([JSON.stringify(state, null, 2)], { type: 'application/json' });
+    const url = URL.createObjectURL(blob);
+    const a = document.createElement('a');
+    a.href = url;
+    a.download = 'zizo-netverse-analyst-export.json';
+    a.click();
+    URL.revokeObjectURL(url);
+    logAudit('DATA_EXPORT', 'all_state', 'Exported JSON snapshot');
+    saveState();
+    showToast('Exported clean workspace JSON.');
+  } else if (act === 'reset-demo') {
+    if (!confirm('Reset all demo data to seeded baseline?')) return;
+    state = createSeedState();
+    closeAllDialogs();
+    saveState();
+    render();
+    showToast('Demo data reset.');
+  }
+}
+
+function idFrom(el) { return el.dataset.id; }
+
+document.addEventListener('click', (e) => {
+  const toggleBtn = e.target.closest('[data-action="toggle-alert"], [data-action="toggle-all-alerts"]');
+  if (toggleBtn) { e.stopPropagation(); return; }
+  const actionBtn = e.target.closest('button[data-action], a[data-action]');
+  if (actionBtn) { e.stopPropagation(); handleAction(actionBtn); return; }
+  const rowTarget = e.target.closest('tr[data-action]');
+  if (rowTarget) { handleAction(rowTarget); return; }
+
+  const cmdItem = e.target.closest('[data-cmd-action]');
+  if (cmdItem) {
+    const act = cmdItem.dataset.cmdAction;
+    closeAllDialogs();
+    if (act === 'nav') { state.view = cmdItem.dataset.view; saveState(); render(); }
+    else if (act === 'run-playbook') { runContainmentPlaybook(); }
+    else if (act === 'block-ip') { blockIp(cmdItem.dataset.ip, 'Command Palette'); }
+  }
+});
+
+document.addEventListener('change', (e) => {
+  const t = e.target;
+  if (t.dataset.action === 'toggle-alert') {
+    const id = t.dataset.id;
+    if (t.checked) { if (!state.selectedAlerts.includes(id)) state.selectedAlerts.push(id); }
+    else state.selectedAlerts = state.selectedAlerts.filter(x => x !== id);
+    saveState();
+    renderBulkBar();
+  } else if (t.dataset.action === 'toggle-all-alerts') {
+    const visibleIds = getFilteredAlerts().map(a => a.id);
+    state.selectedAlerts = t.checked ? visibleIds : [];
+    saveState();
+    render();
+  } else if (t.dataset.filterSelect) {
+    state.filters[t.dataset.filterSelect] = t.value;
+    if (t.dataset.filterSelect.startsWith('alert')) state.selectedAlerts = [];
+    saveState();
+    render();
+  } else if (t.dataset.action === 'set-theme') {
+    setThemeMode(t.value);
+    logAudit('PREF_UPDATE', 'theme', t.value);
+    saveState();
+    render();
+  }
+});
+
+document.addEventListener('input', (e) => {
+  if (e.target.id === 'cmdInput') { renderCmdItems(e.target.value); return; }
+  const key = e.target.dataset.filter;
+  if (!key) return;
+  state.filters[key] = e.target.value;
+  saveState();
+  if (key === 'alertSearch') { state.selectedAlerts = []; const el = document.getElementById('alerts-tbody'); if (el) el.innerHTML = renderAlertRows(); renderBulkBar(); }
+  else if (key === 'trafficSearch') { const el = document.getElementById('traffic-tbody'); if (el) el.innerHTML = renderTrafficRows(); }
+  else if (key === 'intelSearch') { const el = document.getElementById('intel-tbody'); if (el) el.innerHTML = renderIntelRows(); }
+  else if (key === 'auditSearch') { const el = document.getElementById('audit-tbody'); if (el) el.innerHTML = renderAuditRows(); }
+});
+
+document.addEventListener('submit', (e) => {
+  if (e.target.id !== 'actionModalForm') return;
+  e.preventDefault();
+  const type = uiState.modal?.type;
+  const errEl = document.getElementById('modalErr');
+  if (type === 'newRule') {
+    const ip = document.getElementById('fwIp')?.value.trim();
+    const r = document.getElementById('fwReason')?.value.trim() || 'Manual rule';
+    if (!isValidIpOrCidr(ip) || isProtectedIp(ip)) {
+      if (errEl) errEl.textContent = 'Enter a valid non-protected IPv4/CIDR address.';
+      return;
+    }
+    closeAllDialogs();
+    blockIp(ip, r);
+  } else if (type === 'newIncident') {
+    const tt = document.getElementById('incTitle')?.value.trim();
+    const sv = document.getElementById('incSev')?.value || 'medium';
+    if (!tt) { if (errEl) errEl.textContent = 'Incident title is required.'; return; }
+    const inc = {
+      id: nextId('INC'), title: tt, severity: sv, priority: getPriority(sv), status: 'open',
+      owner: state.analystName, alertIds: [], deviceIds: [], ips: [], notes: [],
+      timeline: [`${new Date().toISOString()} — Created`], createdAt: new Date().toISOString()
+    };
+    state.incidents.unshift(inc);
+    logAudit('INCIDENT_CREATE', inc.id, tt);
+    closeAllDialogs();
+    saveState();
+    render();
+    showToast(`Created ${inc.id}`);
+  } else if (type === 'newInvestigation') {
+    const tt = document.getElementById('invTitle')?.value.trim();
+    if (!tt) { if (errEl) errEl.textContent = 'Investigation title is required.'; return; }
+    const inv = {
+      id: nextId('INV'), title: tt, owner: state.analystName, status: 'active',
+      alertIds: [], incidentIds: [], deviceIds: [], iocs: [], notes: [], evidence: [],
+      createdAt: new Date().toISOString()
+    };
+    state.investigations.unshift(inv);
+    logAudit('INVESTIGATION_CREATE', inv.id, tt);
+    closeAllDialogs();
+    saveState();
+    render();
+    showToast(`Created ${inv.id}`);
+  } else if (type === 'newIoc') {
+    const v = document.getElementById('iocVal')?.value.trim();
+    const tg = (document.getElementById('iocTags')?.value || '').split(',').map(s => s.trim()).filter(Boolean);
+    if (!v) { if (errEl) errEl.textContent = 'IOC value is required.'; return; }
+    state.threatIntel.unshift({
+      indicator: v, type: isValidIpOrCidr(v) ? 'IPv4' : 'Domain', reputation: 'malicious',
+      score: 85, source: 'Analyst Entry', tags: tg
+    });
+    logAudit('IOC_ADD', v, 'Added to Threat Intel');
+    closeAllDialogs();
+    saveState();
+    render();
+    showToast(`Added IOC ${v}`);
+  } else if (type === 'closeVerdict') {
+    const a = state.alerts.find(x => x.id === uiState.modal.alertId);
+    const verdict = document.getElementById('verdictSel')?.value || 'true_positive';
+    const note = document.getElementById('verdictNote')?.value.trim() || '';
+    if (a) {
+      const prev = { status: a.status, verdict: a.verdict, verdictNote: a.verdictNote };
+      a.status = 'resolved';
+      a.verdict = verdict;
+      a.verdictNote = note;
+      logAudit('ALERT_VERDICT', a.id, `${verdict}${note ? ': ' + note : ''}`);
+      closeAllDialogs();
+      saveState();
+      render();
+      showToast(`Closed ${a.id} (${verdict.replace('_', ' ')})`, () => {
+        a.status = prev.status; a.verdict = prev.verdict; a.verdictNote = prev.verdictNote;
+        saveState(); render();
+      });
+    }
+  } else if (type === 'confirmIsolate') {
+    const d = state.devices.find(x => x.id === uiState.modal.deviceId);
+    const typed = document.getElementById('tier0Confirm')?.value.trim();
+    if (!d || typed !== d.hostname) {
+      if (errEl) errEl.textContent = `Type "${d?.hostname}" exactly to confirm Tier-0 isolation.`;
+      return;
+    }
+    d.isolated = true;
+    logAudit('TIER0_ISOLATION', d.id, `Confirmed Tier-0 isolation of ${d.hostname}`);
+    closeAllDialogs();
+    saveState();
+    render();
+    showToast(`${d.hostname} (Tier-0) isolated.`);
+  } else if (type === 'handoffPreview') {
+    closeAllDialogs();
+  }
+});
+
+// Sync uiState when native <dialog> closes via Esc or light-dismiss
+document.getElementById('inspector-dialog').addEventListener('close', () => { uiState.drawer = null; });
+document.getElementById('action-dialog').addEventListener('close', () => { uiState.modal = null; });
+
+// Fallback light-dismiss for browsers without native <dialog closedby="any">
+if (!('closedBy' in HTMLDialogElement.prototype)) {
+  const outside = (e, dlg) => {
+    const r = dlg.getBoundingClientRect();
+    return e.clientX < r.left || e.clientX > r.right || e.clientY < r.top || e.clientY > r.bottom;
+  };
+  for (const dlg of document.querySelectorAll('dialog[closedby="any"]')) {
+    let pressedOutside = false;
+    dlg.addEventListener('pointerdown', (e) => { pressedOutside = outside(e, dlg); });
+    dlg.addEventListener('pointerup', (e) => { if (pressedOutside && outside(e, dlg)) dlg.close(); });
+  }
+}
+
+// Keyboard shortcuts: Cmd/Ctrl+K, '/', J/K alert stepping
+document.addEventListener('keydown', (e) => {
+  const tag = document.activeElement?.tagName;
+  const typing = tag === 'INPUT' || tag === 'TEXTAREA' || tag === 'SELECT';
+  if ((e.metaKey || e.ctrlKey) && e.key.toLowerCase() === 'k') {
+    e.preventDefault();
+    openCmdPalette();
+    return;
+  }
+  if (typing) return;
+  if (e.key === '/') {
+    e.preventDefault();
+    openCmdPalette();
+  } else if (state.view === 'alerts' && (e.key === 'j' || e.key === 'k' || e.key === 'J' || e.key === 'K')) {
+    const list = getFilteredAlerts();
+    if (!list.length) return;
+    const idx = list.findIndex(a => a.id === state.activeAlertId);
+    const delta = e.key.toLowerCase() === 'j' ? 1 : -1;
+    const nextIdx = (idx + delta + list.length) % list.length;
+    state.activeAlertId = list[nextIdx].id;
+    saveState();
+    render();
+  }
+});
+
+// Sync theme across tabs
+window.addEventListener('storage', (e) => {
+  if (e.key === 'znv_color_scheme') {
+    const meta = document.querySelector('meta[name="color-scheme"]');
+    if (meta) meta.content = e.newValue === 'light' || e.newValue === 'dark' ? e.newValue : 'light dark';
+    render();
+  }
+});
+
+// Live UTC clock + 1-second SLA countdown
+setInterval(() => {
+  const clk = document.getElementById('live-clock');
+  if (clk) clk.textContent = new Date().toISOString().slice(11, 19) + ' UTC';
+  state.alerts.forEach(a => {
+    if (a.status !== 'resolved' && a.slaSec > 0) a.slaSec -= 1;
+    const cell = document.querySelector(`[data-sla-id="${a.id}"]`);
+    if (cell) {
+      const sla = formatSla(a);
+      cell.textContent = sla.text;
+      cell.style.color = sla.color;
+    }
+  });
+}, 1000);
+
+// Simulated telemetry stream
+setInterval(() => {
+  if (!state.trafficRunning || hoverTraffic) return;
+  const samples = [
+    { src: '192.168.1.42', dst: '91.92.240.15', proto: 'TCP', port: 443, sni: 'cdn-update-sync.xyz', len: 256, class: 'malicious', note: 'TLS C2 beacon' },
+    { src: '185.220.101.4', dst: '192.168.1.10', proto: 'TCP', port: 22, sni: 'ssh-auth', len: 64, class: 'suspicious', note: 'SSH probe' },
+    { src: '192.168.1.10', dst: '8.8.8.8', proto: 'UDP', port: 53, sni: 'dns.google', len: 78, class: 'normal', note: 'DNS query' },
+    { src: '192.168.1.30', dst: '192.168.1.1', proto: 'ICMP', port: 0, sni: '', len: 48, class: 'normal', note: 'Echo request' }
+  ].filter(s => !isDeviceIsolated(s.src) && !isDeviceIsolated(s.dst));
+  if (!samples.length) return;
+  const pick = samples[Math.floor(Math.random() * samples.length)];
+  state.traffic.unshift({
+    id: 'PKT-' + Math.floor(1000 + Math.random() * 9000),
+    time: new Date().toISOString().slice(11, 19),
+    ...pick,
+    blocked: isIpBlocked(pick.src) || isIpBlocked(pick.dst)
+  });
+  if (state.traffic.length > 60) state.traffic.length = 60;
+  if (state.view === 'traffic') {
+    const tbody = document.getElementById('traffic-tbody');
+    if (tbody) tbody.innerHTML = renderTrafficRows();
+  }
+}, 2500);
+
+render();
+</script>
+</body>
+</html>

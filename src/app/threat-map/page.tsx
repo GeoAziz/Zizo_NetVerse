@@ -1,17 +1,27 @@
-'use client';
-
-import PageHeader from '@/components/shared/PageHeader';
 import AppLayout from '@/components/layout/AppLayout';
+import PageHeader from '@/components/shared/PageHeader';
 import { Map } from 'lucide-react';
-import dynamic from 'next/dynamic';
 import { Suspense } from 'react';
+import { ThreatMapContainer } from '@/components/visualizations/ThreatMapContainer';
+import { GlobeWorkstation } from '@/components/globe/GlobeWorkstation';
 
-const ThreatMapContainer = dynamic(
-  () => import('@/components/visualizations/ThreatMapContainer').then(mod => ({ default: mod.ThreatMapContainer })),
-  { ssr: false, loading: () => <div className="w-full h-full bg-black/50 flex items-center justify-center"><p className="text-muted-foreground">Loading threat map...</p></div> }
-);
+export const dynamic = 'force-dynamic';
 
 export default function ThreatMapPage() {
+  const unifiedEnabled = process.env.UNIFIED_GLOBE_ENABLED === 'true';
+
+  if (unifiedEnabled) {
+    return (
+      <AppLayout>
+        <div className="h-[calc(100vh-4rem)] w-full overflow-hidden">
+          <Suspense fallback={<div className="w-full h-full bg-[#050911] flex items-center justify-center text-slate-400">Loading Globe Workstation...</div>}>
+            <GlobeWorkstation />
+          </Suspense>
+        </div>
+      </AppLayout>
+    );
+  }
+
   return (
     <AppLayout>
       <div className="h-full flex flex-col">

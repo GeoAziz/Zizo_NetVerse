@@ -69,6 +69,7 @@ export type MessageHandler = (message: WebSocketMessage) => void;
 export class WebSocketClient {
   private ws: WebSocket | null = null;
   private url: string;
+  private authOrigin: string;
   private reconnectAttempts = 0;
   private maxReconnectAttempts = 10;
   private reconnectInterval = 3000;
@@ -76,20 +77,42 @@ export class WebSocketClient {
   private isManualClose = false;
 
   constructor(url?: string) {
-    // Default to localhost development server pointing to correct backend WebSocket endpoint
-    this.url = url || (typeof window !== 'undefined' 
-      ? `${window.location.protocol === 'https:' ? 'wss' : 'ws'}://${window.location.hostname}:${window.location.port || (window.location.protocol === 'https:' ? '443' : '8000')}/api/v1/ws/logs/network`
-      : 'ws://localhost:8000/api/v1/ws/logs/network');
+    const defaultApiBaseUrl = typeof window !== 'undefined'
+      ? `${window.location.protocol === 'https:' ? 'wss' : 'ws'}://${window.location.hostname}:${window.location.port || (window.location.protocol === 'https:' ? '443' : '8000')}/api/v1`
+      : 'ws://localhost:8000/api/v1';
+    const apiBaseUrl = (process.env.NEXT_PUBLIC_API_BASE_WS || defaultApiBaseUrl).replace(/\/+$/, '');
+    const apiOrigin = new URL(apiBaseUrl).origin;
+
+    this.url = url || `${apiBaseUrl}/ws`;
+    this.authOrigin = apiOrigin;
   }
 
   /**
    * Connect to the WebSocket server
    */
-  connect(): Promise<void> {
+  async connect(): Promise<void> {
+    if (typeof window === 'undefined') {
+      throw new Error('WebSocket connections are only available in the browser');
+    }
+
+    const { auth } = await import('@/lib/firebase');
+    await auth.authStateReady();
+
+    const user = auth.currentUser;
+    if (!user) {
+      throw new Error('Sign in before connecting to the visualization stream');
+    }
+
+    const socketUrl = new URL(this.url, window.location.href);
+    if (socketUrl.origin !== this.authOrigin) {
+      throw new Error('Refusing to send the Firebase token to an untrusted WebSocket origin');
+    }
+    socketUrl.searchParams.set('token', await user.getIdToken());
+
     return new Promise((resolve, reject) => {
       try {
         this.isManualClose = false;
-        this.ws = new WebSocket(this.url);
+        this.ws = new WebSocket(socketUrl.toString());
 
         this.ws.onopen = () => {
           console.log('WebSocket connected');
@@ -113,7 +136,7 @@ export class WebSocketClient {
         };
 
         this.ws.onerror = (error) => {
-          console.error('WebSocket error:', error);
+          console.warn('WebSocket connection unavailable:', error);
           reject(error);
         };
       } catch (error) {

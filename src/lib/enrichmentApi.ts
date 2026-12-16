@@ -60,7 +60,9 @@ export async function getThreatFeeds(): Promise<{ feeds: ThreatFeedItem[] }> {
 /**
  * Upload a custom threat feed file
  */
-export async function uploadThreatFeed(file: File): Promise<{ status: string; feed_id: string }> {
+export async function uploadThreatFeed(
+  file: File
+): Promise<{ status: string; feed_id: string; filename: string }> {
   try {
     const formData = new FormData();
     formData.append('file', file);

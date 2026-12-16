@@ -1,10 +1,10 @@
 
 "use client";
 
-import { useState } from 'react';
+import { useEffect, useState } from 'react';
 import { useRouter } from 'next/navigation';
 import { motion } from 'framer-motion';
-import { Fingerprint, Shield, Bot, Eye, LogIn, Loader2 } from 'lucide-react';
+import { Fingerprint, Shield, Bot, Eye, EyeOff, LogIn, Loader2 } from 'lucide-react';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
@@ -16,11 +16,24 @@ import { useAuth } from '@/contexts/AuthContext';
 export default function LoginPage() {
   const router = useRouter();
   const { toast } = useToast();
-  const { login } = useAuth();
+  const { login, user, role } = useAuth();
+
+  useEffect(() => {
+    if (user && role) {
+      const target =
+        role === 'viewer'
+          ? '/security-overview'
+          : role === 'analyst'
+            ? '/incidents'
+            : '/dashboard';
+      router.replace(target);
+    }
+  }, [user, role, router]);
 
   const [isLoading, setIsLoading] = useState(false);
   const [email, setEmail] = useState('');
   const [password, setPassword] = useState('');
+  const [showPassword, setShowPassword] = useState(false);
 
   const handleLogin = async () => {
     setIsLoading(true);
@@ -28,10 +41,9 @@ export default function LoginPage() {
       await login(email, password);
       toast({
         title: "Authentication Successful",
-        description: `Welcome, Agent. Redirecting to Mission Control...`,
+        description: `Welcome, Agent. Routing to your workspace...`,
         variant: "default",
       });
-      router.push('/dashboard');
     } catch (error: any) {
       const errorCode = error.code || 'unknown-error';
       let errorMessage = "An unexpected error occurred.";
@@ -110,7 +122,25 @@ export default function LoginPage() {
                   <Label htmlFor="password-login" className="text-muted-foreground flex items-center">
                      Access Code / Password
                   </Label>
-                  <Input id="password-login" type="password" placeholder="••••••••••••" value={password} onChange={(e) => setPassword(e.target.value)} required className="bg-input/70 border-border focus:ring-accent placeholder:text-muted-foreground/70" />
+                  <div className="relative">
+                    <Input
+                      id="password-login"
+                      type={showPassword ? 'text' : 'password'}
+                      placeholder="••••••••••••"
+                      value={password}
+                      onChange={(e) => setPassword(e.target.value)}
+                      required
+                      className="bg-input/70 border-border focus:ring-accent placeholder:text-muted-foreground/70 pr-10"
+                    />
+                    <button
+                      type="button"
+                      onClick={() => setShowPassword((prev) => !prev)}
+                      aria-label={showPassword ? 'Hide password' : 'Show password'}
+                      className="absolute inset-y-0 right-0 flex items-center pr-3 text-muted-foreground hover:text-foreground transition-colors"
+                    >
+                      {showPassword ? <EyeOff className="h-4 w-4" /> : <Eye className="h-4 w-4" />}
+                    </button>
+                  </div>
                 </div>
                 <Button type="submit" className="w-full bg-primary hover:bg-primary/90 text-primary-foreground" disabled={isLoading}>
                   {isLoading ? <><Loader2 className="mr-2 h-4 w-4 animate-spin"/> Authenticating...</> : <><LogIn className="mr-2 h-4 w-4"/> Authorize & Engage</>}

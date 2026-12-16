@@ -92,7 +92,7 @@ clean:
 # Installation
 install:
 	npm ci
-	pip install -r src/backend/requirements.txt
+	pip install -r ../netverse-engine/requirements.txt
 
 # Production deployment
 deploy-prod:

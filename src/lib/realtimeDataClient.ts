@@ -3,6 +3,7 @@
  */
 
 import axios from 'axios';
+import { apiClient } from './apiClient';
 
 const API_BASE = process.env.NEXT_PUBLIC_API_BASE || 'http://localhost:8000/api/v1';
 
@@ -51,7 +52,7 @@ export async function getThreatData(filter?: { severity?: string; source?: strin
  */
 export async function getCaptureStatus() {
   try {
-    const res = await axios.get(`${API_BASE}/capture/status`);
+    const res = await apiClient.get('/capture/status');
     return res.data;
   } catch (error) {
     console.error('Error fetching capture status:', error);
@@ -64,8 +65,8 @@ export async function getCaptureStatus() {
  */
 export async function startCapture(interface_name?: string) {
   try {
-    const res = await axios.post(`${API_BASE}/capture/start`, {
-      interface: interface_name,
+    const res = await apiClient.post('/capture/start', null, {
+      params: interface_name ? { interface: interface_name } : undefined,
     });
     return res.data;
   } catch (error) {
@@ -79,7 +80,7 @@ export async function startCapture(interface_name?: string) {
  */
 export async function stopCapture() {
   try {
-    const res = await axios.post(`${API_BASE}/capture/stop`);
+    const res = await apiClient.post('/capture/stop');
     return res.data;
   } catch (error) {
     console.error('Error stopping capture:', error);

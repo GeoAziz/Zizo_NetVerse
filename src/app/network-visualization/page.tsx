@@ -16,7 +16,7 @@ export default function NetworkVisualizationPage() {
     <AppLayout>
       <div className="h-full flex flex-col">
         <PageHeader
-          title="LAN View - Internal Network Topology"
+          title="LAN Topology"
           description="Immersive 3D visualization of local network devices, connections, and real-time status with export capabilities."
           icon={GitFork}
         />

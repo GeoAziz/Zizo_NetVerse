@@ -4,6 +4,7 @@ const nextConfig: NextConfig = {
   /* config options here */
   output: 'standalone',
   productionBrowserSourceMaps: false,
+  devIndicators: false,
   images: {
     remotePatterns: [
       {

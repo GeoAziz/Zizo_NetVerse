@@ -1,6 +1,6 @@
 "use client";
 
-import { useState, useMemo, useEffect, useCallback } from 'react';
+import { useState, useMemo, useEffect, useCallback, useRef } from 'react';
 import { Card, CardContent, CardHeader, CardTitle, CardDescription } from '@/components/ui/card';
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from '@/components/ui/table';
 import { Input } from '@/components/ui/input';
@@ -53,6 +53,11 @@ export default function TrafficStreamClient() {
   const [protocolFilter, setProtocolFilter] = useState<string>('all');
   const [actionFilter, setActionFilter] = useState<string>('all');
   const [isStreaming, setIsStreaming] = useState(true);
+  const isStreamingRef = useRef(true);
+  const pauseBufferRef = useRef<TrafficLog[]>([]);
+  const [bufferedCount, setBufferedCount] = useState(0);
+  const [bufferedDropped, setBufferedDropped] = useState(0);
+  const reconnectTimerRef = useRef<ReturnType<typeof setTimeout> | null>(null);
   const [selectedPacket, setSelectedPacket] = useState<TrafficLog | null>(null);
   const [isAnalyzing, setIsAnalyzing] = useState(false);
   const [analysisResult, setAnalysisResult] = useState<AnalyzeTrafficPacketOutput | null>(null);
@@ -61,6 +66,17 @@ export default function TrafficStreamClient() {
   const { toast } = useToast();
   const { user } = useAuth();
 
+  useEffect(() => {
+    isStreamingRef.current = isStreaming;
+    if (isStreaming && pauseBufferRef.current.length > 0) {
+      const buffered = pauseBufferRef.current;
+      pauseBufferRef.current = [];
+      setBufferedCount(0);
+      setBufferedDropped(0);
+      setAllLogs(prev => [...buffered, ...prev].slice(0, 200));
+    }
+  }, [isStreaming]);
+
   const connectWebSocket = useCallback(async () => {
     if (!user) return null;
 
@@ -68,15 +84,23 @@ export default function TrafficStreamClient() {
     const ws = new WebSocket(`${API_BASE_WS}/ws/logs/network?token=${token}`);
     
     ws.onmessage = (event) => {
-      if (!isStreaming) return;
       try {
         const message = JSON.parse(event.data);
         if (message.type === 'network_log') {
-          const newLog = {
+          const newLog: TrafficLog = {
             ...message.data,
             category: 'Network' as LogCategory,
-            action: message.data.action || 'Logged',
+            action: message.data.action || undefined,
           };
+          if (!isStreamingRef.current) {
+            if (pauseBufferRef.current.length >= 500) {
+              pauseBufferRef.current.pop();
+              setBufferedDropped(d => d + 1);
+            }
+            pauseBufferRef.current.unshift(newLog);
+            setBufferedCount(pauseBufferRef.current.length);
+            return;
+          }
           setAllLogs(prevLogs => [newLog, ...prevLogs].slice(0, 200));
         }
       } catch (e) {
@@ -90,7 +114,8 @@ export default function TrafficStreamClient() {
 
     ws.onclose = () => {
       toast({ title: "Live Stream Disconnected", description: "Attempting to reconnect...", variant: "destructive" });
-      setTimeout(connectWebSocket, 5000); // Reconnect after 5 seconds
+      if (reconnectTimerRef.current) clearTimeout(reconnectTimerRef.current);
+      reconnectTimerRef.current = setTimeout(connectWebSocket, 5000);
     };
 
     ws.onerror = (error) => {
@@ -101,7 +126,7 @@ export default function TrafficStreamClient() {
 
     return ws;
 
-  }, [isStreaming, toast, user]);
+  }, [toast, user]);
   
   const loadInitialLogs = async () => {
      if (!user) return;

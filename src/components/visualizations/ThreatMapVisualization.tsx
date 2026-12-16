@@ -351,7 +351,7 @@ export default function ThreatMapVisualization({
           setIsLoading(false);
         })
         .catch((error) => {
-          console.error('Failed to connect WebSocket:', error);
+          console.warn('WebSocket unavailable, using simulated demo data:', error);
           setIsLoading(false);
           
           // Generate mock data for demo

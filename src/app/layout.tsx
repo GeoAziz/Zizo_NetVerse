@@ -4,6 +4,7 @@ import {Geist, Geist_Mono} from 'next/font/google';
 import './globals.css';
 import { Toaster } from "@/components/ui/toaster";
 import { AuthProvider } from '@/contexts/AuthContext';
+import { ViewerPreferencesProvider } from '@/contexts/ViewerPreferencesContext';
 import { AppInitializer } from '@/components/layout/AppInitializer';
 
 const geistSans = Geist({
@@ -31,8 +32,10 @@ export default function RootLayout({
       <body className={`${geistSans.variable} ${geistMono.variable} antialiased`}>
         <AppInitializer>
           <AuthProvider>
-            {children}
-            <Toaster />
+            <ViewerPreferencesProvider>
+              {children}
+              <Toaster />
+            </ViewerPreferencesProvider>
           </AuthProvider>
         </AppInitializer>
       </body>

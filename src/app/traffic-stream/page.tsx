@@ -9,7 +9,7 @@ export default function TrafficStreamPage() {
     <AppLayout>
       <div>
         <PageHeader 
-          title="System Logs & Live Terminal" 
+          title="Network Activity" 
           description="Real-time system activity, network logs, and AI analysis with tabbed views." 
           icon={Terminal} 
         />

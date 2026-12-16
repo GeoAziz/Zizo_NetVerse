@@ -1,0 +1,335 @@
+<!DOCTYPE html>
+<html lang="en" data-theme="dark" data-density="comfortable">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1.0" />
+<title>Zizo_NetVerse — Analyst Workstation (ZNV-ANALYST-POC-001)</title>
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'unsafe-inline'; style-src 'unsafe-inline'; img-src 'self' data:; connect-src 'none'; object-src 'none'; base-uri 'none'; form-action 'none';" />
+<style>
+:root {
+	--bg-void: #0A111B; --bg-navy: #101C2A; --bg-elevated: #172638; --bg-slate: #203449; --bg-slate-hover: #274059;
+	--accent-cyan: #35C6E8; --accent-cyan-dim: rgba(53, 198, 232, 0.14); --accent-cyan-border: rgba(53, 198, 232, 0.36);
+	--accent-intel: #7C9DFF; --accent-intel-dim: rgba(124, 157, 255, 0.14);
+	--status-success: #35C98A; --status-success-dim: rgba(53, 201, 138, 0.14);
+	--status-warning: #F2B84B; --status-warning-dim: rgba(242, 184, 75, 0.14);
+	--status-critical: #F06464; --status-critical-dim: rgba(240, 100, 100, 0.15);
+	--status-muted: #7C8FA6; --status-muted-dim: rgba(124, 143, 166, 0.14);
+	--text-primary: #F1F5F9; --text-secondary: #A6B4C4; --text-muted: #8B9EB3;
+	--border: #29394B; --border-strong: #394E66;
+	--header-h: 64px; --sidebar-w: 228px; --radius-sm: 6px; --radius-md: 10px;
+	--font-sans: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif;
+	--font-mono: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace;
+	--space-panel: 16px; --space-gap: 16px;
+}
+html[data-theme="light"] {
+	--bg-void: #EDF2F7; --bg-navy: #F8FAFC; --bg-elevated: #FFFFFF; --bg-slate: #E8EEF5; --bg-slate-hover: #DCE5F0;
+	--accent-cyan: #0A84A6; --accent-cyan-dim: rgba(10, 132, 166, 0.11); --accent-cyan-border: rgba(10, 132, 166, 0.38);
+	--text-primary: #0F172A; --text-secondary: #475569; --text-muted: #64748B;
+	--border: #CBD5E1; --border-strong: #94A3B8;
+}
+html[data-density="compact"] { --space-panel: 12px; --space-gap: 12px; }
+html[data-high-contrast="true"] { --border: #6B89AB; --border-strong: #94B2D4; }
+html[data-reduced-motion="true"] * { animation-duration: 0.01ms !important; transition-duration: 0.01ms !important; }
+html[data-strong-focus="true"] :focus-visible { outline: 3px solid var(--accent-cyan); outline-offset: 3px; }
+* { box-sizing: border-box; }
+body { margin: 0; background: var(--bg-void); color: var(--text-primary); font-family: var(--font-sans); font-size: 13.5px; line-height: 1.5; }
+.mono { font-family: var(--font-mono); font-size: 12px; }
+.muted { color: var(--text-secondary); }
+.app-shell { display: flex; min-height: 100vh; }
+.sidebar { width: var(--sidebar-w); background: var(--bg-navy); border-right: 1px solid var(--border); padding: 16px 12px; display: flex; flex-direction: column; gap: 6px; }
+.brand { font-weight: 700; font-size: 15px; color: var(--accent-cyan); padding: 8px 10px 14px; border-bottom: 1px solid var(--border); margin-bottom: 8px; }
+.nav-btn { background: transparent; border: 1px solid transparent; color: var(--text-secondary); text-align: left; padding: 9px 12px; border-radius: var(--radius-sm); cursor: pointer; font-size: 13px; }
+.nav-btn:hover { background: var(--bg-slate); color: var(--text-primary); }
+.nav-btn.active { background: var(--accent-cyan-dim); border-color: var(--accent-cyan-border); color: var(--accent-cyan); font-weight: 600; }
+.main-col { flex: 1; display: flex; flex-direction: column; min-width: 0; }
+.global-header { height: var(--header-h); background: var(--bg-navy); border-bottom: 1px solid var(--border); display: flex; align-items: center; justify-content: space-between; padding: 0 24px; }
+.content { padding: 20px 24px; display: flex; flex-direction: column; gap: var(--space-gap); }
+.monitoring-strip { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 12px; background: var(--bg-elevated); border: 1px solid var(--border); border-radius: var(--radius-md); padding: 8px 14px; font-size: 12px; }
+.pill { display: inline-flex; align-items: center; gap: 6px; padding: 2px 10px; border-radius: 999px; border: 1px solid var(--border); font-weight: 600; font-size: 11px; text-transform: uppercase; }
+.pill.live { color: var(--status-success); background: var(--status-success-dim); border-color: rgba(53,201,138,0.35); }
+.pill.analyst { color: var(--accent-cyan); background: var(--accent-cyan-dim); border-color: var(--accent-cyan-border); }
+.pill.critical { color: var(--status-critical); background: var(--status-critical-dim); }
+.pill.warning { color: var(--status-warning); background: var(--status-warning-dim); }
+.grid-2 { display: grid; grid-template-columns: repeat(auto-fit, minmax(320px, 1fr)); gap: var(--space-gap); }
+.grid-3 { display: grid; grid-template-columns: repeat(auto-fit, minmax(220px, 1fr)); gap: var(--space-gap); }
+.card { background: var(--bg-elevated); border: 1px solid var(--border); border-radius: var(--radius-md); padding: var(--space-panel); }
+.btn { background: var(--bg-slate); border: 1px solid var(--border-strong); color: var(--text-primary); padding: 6px 12px; border-radius: var(--radius-sm); cursor: pointer; font-size: 12px; font-weight: 500; }
+.btn:hover { background: var(--bg-slate-hover); }
+.btn.primary { background: var(--accent-cyan-dim); border-color: var(--accent-cyan-border); color: var(--accent-cyan); }
+.btn.danger { background: var(--status-critical-dim); border-color: rgba(240,100,100,0.4); color: var(--status-critical); }
+.btn:disabled { opacity: 0.45; cursor: not-allowed; }
+.input { background: var(--bg-void); border: 1px solid var(--border-strong); color: var(--text-primary); padding: 7px 10px; border-radius: var(--radius-sm); font-size: 13px; }
+table { width: 100%; border-collapse: collapse; font-size: 12.5px; }
+th, td { text-align: left; padding: 9px 10px; border-bottom: 1px solid var(--border); }
+th { color: var(--text-muted); font-weight: 600; font-size: 11px; text-transform: uppercase; }
+tr.clickable:hover { background: var(--bg-slate); cursor: pointer; }
+.drawer-backdrop { position: fixed; inset: 0; background: rgba(0,0,0,0.6); display: flex; justify-content: flex-end; z-index: 50; }
+.drawer { width: 420px; max-width: 100%; background: var(--bg-navy); border-left: 1px solid var(--border-strong); padding: 20px; display: flex; flex-direction: column; gap: 14px; overflow-y: auto; }
+.toast { position: fixed; bottom: 20px; right: 20px; background: var(--bg-elevated); border: 1px solid var(--accent-cyan-border); color: var(--text-primary); padding: 10px 16px; border-radius: var(--radius-sm); font-size: 12.5px; z-index: 60; }
+</style>
+</head>
+<body>
+<div class="app-shell">
+	<nav class="sidebar" aria-label="Analyst Workspaces">
+		<div class="brand">ZIZO_NETVERSE <span class="mono" style="font-size:10px;display:block;color:var(--text-muted)">ANALYST WORKSTATION</span></div>
+		<button class="nav-btn active" data-view="alerts">Triage & Alerts</button>
+		<button class="nav-btn" data-view="traffic">Live Traffic Stream</button>
+		<button class="nav-btn" data-view="firewall">Firewall Console</button>
+		<button class="nav-btn" data-view="ailab">AI Lab & Reports</button>
+		<button class="nav-btn" data-view="devices">Device Inspector</button>
+		<button class="nav-btn" data-view="intel">Threat Intelligence</button>
+		<button class="nav-btn" data-view="account">Account & Prefs</button>
+	</nav>
+	<div class="main-col">
+		<header class="global-header">
+			<div id="breadcrumb" class="mono muted">Workstation / Triage & Alerts</div>
+			<div style="display:flex;gap:8px;align-items:center">
+				<span class="pill analyst">ANALYST ROLE</span>
+			</div>
+		</header>
+		<main class="content">
+			<section class="monitoring-strip" aria-label="Monitoring strip">
+				<div style="display:flex;gap:12px;align-items:center">
+					<span class="pill live">● LIVE</span>
+					<span class="muted">Telemetry: <strong style="color:var(--text-primary)">Active</strong> · Last updated: Just now</span>
+				</div>
+				<div class="mono muted">RBAC: require_analyst · Audit Chain: Enabled</div>
+			</section>
+			<div id="view-root"></div>
+		</main>
+	</div>
+</div>
+<div id="drawer-root"></div>
+<div id="toast-root"></div>
+
+<script>
+const state = {
+	view: 'alerts',
+	paused: false,
+	filterProto: 'ALL',
+	drawer: null,
+	alerts: [
+		{ id: 'ALT-201', severity: 'critical', title: 'SSH Brute Force Burst', ip: '185.220.101.4', status: 'open', siem: false },
+		{ id: 'ALT-202', severity: 'warning', title: 'Anomalous DNS Tunneling', ip: '192.168.1.42', status: 'acknowledged', siem: true },
+		{ id: 'ALT-203', severity: 'critical', title: 'Outbound C2 Beacon Match', ip: '45.155.205.91', status: 'open', siem: false }
+	],
+	packets: [
+		{ id: 'pkt-901', time: '17:03:11', src: '185.220.101.4', dst: '10.0.0.12', proto: 'TCP', port: 22, len: 64 },
+		{ id: 'pkt-902', time: '17:03:12', src: '192.168.1.42', dst: '8.8.8.8', proto: 'UDP', port: 53, len: 112 },
+		{ id: 'pkt-903', time: '17:03:14', src: '45.155.205.91', dst: '10.0.0.5', proto: 'TCP', port: 443, len: 256 }
+	],
+	blockedIps: [
+		{ ip: '198.51.100.23', family: 'IPv4', by: 'analyst@zizo.io', time: '16:40:00' }
+	],
+	devices: [
+		{ id: 'dev-01', host: 'SRV-03', ip: '192.168.1.10', os: 'Ubuntu 22.04', status: 'online' },
+		{ id: 'dev-02', host: 'WS-14', ip: '192.168.1.42', os: 'Windows 11', status: 'online' }
+	],
+	aiReport: null
+};
+
+function notify(msg) {
+	const root = document.getElementById('toast-root');
+	root.innerHTML = `<div class="toast">${msg}</div>`;
+	setTimeout(() => { root.innerHTML = ''; }, 2600);
+}
+
+function isProtectedIp(ip) {
+	return ip === '127.0.0.1' || ip === '::1' || ip === '0.0.0.0' || ip === '255.255.255.255' || ip.startsWith('169.254.');
+}
+
+function blockIp(ip) {
+	if (!ip || isProtectedIp(ip)) { notify('Rejected (400): Protected or invalid IP address.'); return; }
+	if (state.blockedIps.some(b => b.ip === ip)) { notify(`Idempotent (200): ${ip} is already blocked.`); return; }
+	state.blockedIps.unshift({ ip, family: ip.includes(':') ? 'IPv6' : 'IPv4', by: 'analyst@zizo.io', time: new Date().toLocaleTimeString() });
+	notify(`Blocked ${ip} via /control/block-ip (audit logged).`);
+	render();
+}
+
+function unblockIp(ip) {
+	state.blockedIps = state.blockedIps.filter(b => b.ip !== ip);
+	notify(`Unblocked ${ip} via /control/unblock-ip (audit logged).`);
+	render();
+}
+
+function forwardSiem(label) {
+	notify(`Forwarded "${label}" to SIEM (/siem/forward).`);
+}
+
+function renderAlerts() {
+	return `
+		<div class="grid-3">
+			<div class="card"><div class="muted">Open Critical</div><div style="font-size:24px;font-weight:700;color:var(--status-critical)">${state.alerts.filter(a=>a.severity==='critical'&&a.status==='open').length}</div></div>
+			<div class="card"><div class="muted">Acknowledged</div><div style="font-size:24px;font-weight:700;color:var(--status-warning)">${state.alerts.filter(a=>a.status==='acknowledged').length}</div></div>
+			<div class="card"><div class="muted">SIEM Forwarded</div><div style="font-size:24px;font-weight:700;color:var(--accent-cyan)">${state.alerts.filter(a=>a.siem).length}</div></div>
+		</div>
+		<div class="card">
+			<h2 style="margin:0 0 12px;font-size:16px">Active Alert Triage Queue</h2>
+			<table>
+				<thead><tr><th>ID</th><th>Severity</th><th>Title</th><th>Source IP</th><th>Status</th><th>Actions</th></tr></thead>
+				<tbody>
+					${state.alerts.map(a => `
+						<tr>
+							<td class="mono">${a.id}</td>
+							<td><span class="pill ${a.severity}">${a.severity}</span></td>
+							<td>${a.title}</td>
+							<td class="mono">${a.ip}</td>
+							<td>${a.status}</td>
+							<td style="display:flex;gap:6px;flex-wrap:wrap">
+								<button class="btn" onclick="ackAlert('${a.id}')">Ack</button>
+								<button class="btn primary" onclick="siemAlert('${a.id}')">SIEM</button>
+								<button class="btn danger" onclick="blockIp('${a.ip}')">Block IP</button>
+							</td>
+						</tr>
+					`).join('')}
+				</tbody>
+			</table>
+		</div>`;
+}
+
+window.ackAlert = (id) => { const a = state.alerts.find(x=>x.id===id); if(a){ a.status='acknowledged'; notify(`Acknowledged ${id}`); render(); } };
+window.siemAlert = (id) => { const a = state.alerts.find(x=>x.id===id); if(a){ a.siem=true; forwardSiem(a.id); render(); } };
+
+function renderTraffic() {
+	const rows = state.filterProto === 'ALL' ? state.packets : state.packets.filter(p => p.proto === state.filterProto);
+	return `
+		<div class="card" style="display:flex;justify-content:space-between;align-items:center;flex-wrap:wrap;gap:10px">
+			<div style="display:flex;gap:8px">
+				<button class="btn ${state.paused?'primary':''}" onclick="state.paused=!state.paused;render()">${state.paused?'Resume Stream':'Pause Stream'}</button>
+				<select class="input" onchange="state.filterProto=this.value;render()">
+					<option value="ALL" ${state.filterProto==='ALL'?'selected':''}>All Protocols</option>
+					<option value="TCP" ${state.filterProto==='TCP'?'selected':''}>TCP</option>
+					<option value="UDP" ${state.filterProto==='UDP'?'selected':''}>UDP</option>
+				</select>
+			</div>
+			<span class="mono muted">Click any packet to inspect & respond</span>
+		</div>
+		<div class="card">
+			<table>
+				<thead><tr><th>ID</th><th>Time</th><th>Source</th><th>Destination</th><th>Proto</th><th>Port</th><th>Len</th></tr></thead>
+				<tbody>
+					${rows.map(p => `<tr class="clickable" onclick="openPacketDrawer('${p.id}')"><td class="mono">${p.id}</td><td class="mono">${p.time}</td><td class="mono">${p.src}</td><td class="mono">${p.dst}</td><td>${p.proto}</td><td class="mono">${p.port}</td><td>${p.len}B</td></tr>`).join('')}
+				</tbody>
+			</table>
+		</div>`;
+}
+
+window.openPacketDrawer = (id) => {
+	const p = state.packets.find(x=>x.id===id);
+	if (!p) return;
+	state.drawer = { title: `Packet ${p.id}`, body: `<p class="mono">Source: ${p.src}<br>Dest: ${p.dst}:${p.port}<br>Protocol: ${p.proto} (${p.len}B)</p><div style="display:flex;flex-direction:column;gap:8px;margin-top:12px"><button class="btn danger" onclick="blockIp('${p.src}')">Block Source IP (${p.src})</button><button class="btn primary" onclick="forwardSiem('${p.id}')">Forward to SIEM</button><button class="btn" onclick="state.view='ailab';state.drawer=null;render()">Send to AI Lab</button></div>` };
+	renderDrawer();
+};
+
+function renderFirewall() {
+	return `
+		<div class="grid-2">
+			<div class="card">
+				<h2 style="margin:0 0 10px;font-size:16px">IPv4 / IPv6 Block Enforcement</h2>
+				<p class="muted" style="margin-top:0">Protected by <code>require_analyst</code> + <code>iptables -C</code> idempotency.</p>
+				<div style="display:flex;gap:8px">
+					<input id="fw-ip-input" class="input" style="flex:1" placeholder="e.g. 203.0.113.10 or 2001:db8::1" />
+					<button class="btn danger" onclick="blockIp(document.getElementById('fw-ip-input').value.trim())">Block IP</button>
+				</div>
+			</div>
+			<div class="card">
+				<h2 style="margin:0 0 10px;font-size:16px">Active Blocked IPs</h2>
+				<table>
+					<thead><tr><th>IP</th><th>Family</th><th>Actor</th><th>Action</th></tr></thead>
+					<tbody>
+						${state.blockedIps.map(b => `<tr><td class="mono">${b.ip}</td><td>${b.family}</td><td class="mono">${b.by}</td><td><button class="btn" onclick="unblockIp('${b.ip}')">Unblock</button></td></tr>`).join('')}
+					</tbody>
+				</table>
+			</div>
+		</div>`;
+}
+
+function renderAiLab() {
+	return `
+		<div class="grid-2">
+			<div class="card">
+				<h2 style="margin:0 0 10px;font-size:16px">Threat Emulation & Incident Analysis</h2>
+				<p class="muted">Run controlled scenario or generate a Genkit incident report.</p>
+				<div style="display:flex;gap:8px;flex-wrap:wrap">
+					<button class="btn primary" onclick="state.aiReport='[AI Incident Report] High-confidence SSH brute force from 185.220.101.4. Recommended: Block IP and rotate SSH keys.';render()">Generate Incident Report</button>
+					<button class="btn" onclick="notify('Simulated DDoS telemetry injected into local stream.')">Emulate DDoS Burst</button>
+				</div>
+			</div>
+			<div class="card">
+				<h2 style="margin:0 0 10px;font-size:16px">AI Output</h2>
+				<p class="mono">${state.aiReport || 'No report generated yet.'}</p>
+				${state.aiReport ? `<button class="btn primary" onclick="forwardSiem('AI-Report')">Forward Report to SIEM</button>` : ''}
+			</div>
+		</div>`;
+}
+
+function renderDevices() {
+	return `
+		<div class="card">
+			<h2 style="margin:0 0 10px;font-size:16px">Device Inspector (Analyst Actions)</h2>
+			<table>
+				<thead><tr><th>ID</th><th>Hostname</th><th>IP</th><th>OS</th><th>Status</th><th>Actions</th></tr></thead>
+				<tbody>
+					${state.devices.map(d => `
+						<tr>
+							<td class="mono">${d.id}</td><td>${d.host}</td><td class="mono">${d.ip}</td><td>${d.os}</td><td>${d.status}</td>
+							<td style="display:flex;gap:6px">
+								<button class="btn danger" onclick="blockIp('${d.ip}')">Block IP</button>
+								<button class="btn" disabled title="Requires admin role (501 until agent connected)">Isolate (Admin)</button>
+							</td>
+						</tr>
+					`).join('')}
+				</tbody>
+			</table>
+		</div>`;
+}
+
+function renderIntel() {
+	return `
+		<div class="card">
+			<h2 style="margin:0 0 10px;font-size:16px">Threat Intelligence & IOC Correlation</h2>
+			<p class="muted">Active feeds: <code>test-feed.txt</code> · Feed upload requires <code>admin</code> role.</p>
+			<button class="btn primary" onclick="notify('Correlated 3 alerts against active IOC feeds: 1 match (185.220.101.4).')">Correlate Recent Traffic</button>
+		</div>`;
+}
+
+function renderAccount() {
+	const html = document.documentElement;
+	return `
+		<div class="grid-2">
+			<div class="card">
+				<h2 style="margin:0 0 10px;font-size:16px">Analyst Identity</h2>
+				<p>Role: <span class="pill analyst">analyst</span></p>
+				<p class="muted">Permissions: Triage alerts, Block/Unblock IPs, Forward to SIEM, Run AI Lab.</p>
+			</div>
+			<div class="card" style="display:flex;flex-direction:column;gap:10px">
+				<h2 style="margin:0;font-size:16px">Display & Accessibility</h2>
+				<div style="display:flex;gap:8px;flex-wrap:wrap">
+					<button class="btn" onclick="document.documentElement.setAttribute('data-theme', document.documentElement.getAttribute('data-theme')==='dark'?'light':'dark')">Toggle Theme</button>
+					<button class="btn" onclick="document.documentElement.setAttribute('data-density', document.documentElement.getAttribute('data-density')==='comfortable'?'compact':'comfortable')">Toggle Density</button>
+					<button class="btn" onclick="document.documentElement.setAttribute('data-high-contrast', document.documentElement.getAttribute('data-high-contrast')==='true'?'false':'true')">High Contrast</button>
+				</div>
+			</div>
+		</div>`;
+}
+
+function renderDrawer() {
+	const root = document.getElementById('drawer-root');
+	if (!state.drawer) { root.innerHTML = ''; return; }
+	root.innerHTML = `<div class="drawer-backdrop" onclick="if(event.target===this){state.drawer=null;renderDrawer()}"><div class="drawer"><div style="display:flex;justify-content:space-between;align-items:center"><strong>${state.drawer.title}</strong><button class="btn" onclick="state.drawer=null;renderDrawer()">Close</button></div>${state.drawer.body}</div></div>`;
+}
+
+function render() {
+	document.querySelectorAll('.nav-btn').forEach(b => b.classList.toggle('active', b.dataset.view === state.view));
+	const titles = { alerts: 'Triage & Alerts', traffic: 'Live Traffic Stream', firewall: 'Firewall Console', ailab: 'AI Lab & Reports', devices: 'Device Inspector', intel: 'Threat Intelligence', account: 'Account & Prefs' };
+	document.getElementById('breadcrumb').textContent = `Workstation / ${titles[state.view]}`;
+	const views = { alerts: renderAlerts, traffic: renderTraffic, firewall: renderFirewall, ailab: renderAiLab, devices: renderDevices, intel: renderIntel, account: renderAccount };
+	document.getElementById('view-root').innerHTML = views[state.view]();
+	renderDrawer();
+}
+
+document.querySelectorAll('.nav-btn').forEach(btn => btn.addEventListener('click', () => { state.view = btn.dataset.view; state.drawer = null; render(); }));
+render();
+</script>
+</body>
+</html>
