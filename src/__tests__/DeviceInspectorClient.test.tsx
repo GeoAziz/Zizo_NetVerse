@@ -9,6 +9,13 @@ import { enrichIp } from '@/lib/enrichmentApi';
 // Mock the specific API modules
 jest.mock('@/lib/deviceApi');
 jest.mock('@/lib/enrichmentApi');
+jest.mock('@/contexts/AuthContext', () => ({
+  useAuth: () => ({
+    user: { uid: 'test-user', getIdToken: jest.fn() },
+    loading: false,
+    role: 'viewer',
+  }),
+}));
 
 const mockGetDevice = getDevice as jest.Mock;
 const mockEnrichIp = enrichIp as jest.Mock;

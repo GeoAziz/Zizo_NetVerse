@@ -42,7 +42,7 @@ type ThreatCardProps = {
   custom?: number; // For framer-motion custom prop
 };
 
-const severityIcons: Record<Threat['severity'], JSX.Element> = {
+const severityIcons: Record<Threat['severity'], React.ReactElement> = {
   Critical: <AlertTriangle className="h-5 w-5 text-red-400" />,
   High: <AlertTriangle className="h-5 w-5 text-orange-400" />,
   Medium: <Zap className="h-5 w-5 text-yellow-400" />,
@@ -221,3 +221,4 @@ export default function ThreatCard({ threat, variants, custom }: ThreatCardProps
     </motion.div>
   );
 }
+import type * as React from 'react';

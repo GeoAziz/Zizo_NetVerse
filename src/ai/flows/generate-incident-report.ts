@@ -10,6 +10,7 @@
  */
 
 import {ai} from '@/ai/genkit';
+import {generateVisualizationDataUri} from '@/ai/gemini-image';
 import {z} from 'genkit';
 
 const GenerateIncidentReportInputSchema = z.object({
@@ -54,8 +55,10 @@ const GenerateIncidentReportOutputSchema = z.object({
     ),
   suggestedRuleImprovements: z
     .array(z.string())
-    .describe('Specific, actionable rule improvement suggestions for a proxy/firewall based on the incident analysis. E.g., "Block IP X.X.X.X on port YYYY", "Alert on traffic to domain Z.com".')
+    .describe('Defensive policy review suggestions based on the incident analysis.'),
 });
+const GenerateIncidentReportTextOutputSchema =
+  GenerateIncidentReportOutputSchema.omit({visualizationDataUri: true});
 export type GenerateIncidentReportOutput = z.infer<
   typeof GenerateIncidentReportOutputSchema
 >;
@@ -69,7 +72,7 @@ export async function generateIncidentReport(
 const generateIncidentReportPrompt = ai.definePrompt({
   name: 'generateIncidentReportPrompt',
   input: {schema: GenerateIncidentReportInputSchema},
-  output: {schema: GenerateIncidentReportOutputSchema},
+  output: {schema: GenerateIncidentReportTextOutputSchema},
   prompt: `You are an expert cybersecurity analyst tasked with generating an incident report.
 
   Based on the provided information, create a comprehensive incident report that includes:
@@ -78,8 +81,7 @@ const generateIncidentReportPrompt = ai.definePrompt({
   - An executive summary of the incident.
   - A detailed analysis of the incident, including its impact on the network.
   - Actionable recommendations for mitigating the incident and preventing future occurrences.
-  - A visualization that complements the report, such as a network map, threat timeline, or geo-distribution of attacks.
-  - 1-2 specific, actionable rule improvement suggestions for a proxy/firewall based on the incident analysis. These should be precise (e.g., "Block outbound TCP connections to IP 123.45.67.89 on port 4444", "Create new rule to monitor and alert on DNS requests for *.maliciousdomain.com").
+  - 1-2 defensive policy review suggestions based on the incident analysis. Do not include executable commands or automatically apply network changes.
 
   Incident Description: {{{incidentDescription}}}
   Network Data Summary: {{{networkDataSummary}}}
@@ -90,11 +92,7 @@ const generateIncidentReportPrompt = ai.definePrompt({
   Also ensure the report output for executiveSummary, detailedAnalysis, and recommendations is in markdown format.
   The suggestedRuleImprovements should be an array of strings.
 
-  Include a visualizationDataUri field, generating an image with a description appropriate for the provided visualization type.
-  
-  For example, if the visualizationType is network_map, generate a network map visualization.
-  If the visualizationType is threat_timeline, generate a threat timeline visualization.
-  If the visualizationType is geo_distribution, generate a geo-distribution visualization.
+  The visualization image is generated separately from this report.
   `, // Ensure proper Handlebars syntax
 });
 
@@ -106,26 +104,13 @@ const generateIncidentReportFlow = ai.defineFlow(
   },
   async input => {
     const {output} = await generateIncidentReportPrompt(input);
-
-    // Generate the visualization based on the visualization type
-    const visualizationPrompt =
-      'Generate an image of a ' + input.visualizationType;
-
-    const {media} = await ai.generate({
-      // IMPORTANT: ONLY the googleai/gemini-2.0-flash-exp model is able to generate images. You MUST use exactly this model to generate images.
-      model: 'googleai/gemini-2.0-flash-exp',
-
-      // simple prompt
-      prompt: visualizationPrompt,
-
-      config: {
-        responseModalities: ['TEXT', 'IMAGE'], // MUST provide both TEXT and IMAGE, IMAGE only won't work
-      },
-    });
-    return {
-      ...output!,
-      visualizationDataUri: media?.url || '',
-    };
+    if (!output) {
+      throw new Error('Gemini did not return a structured incident report.');
+    }
+    const visualizationDataUri = await generateVisualizationDataUri(
+      input.visualizationType
+    );
+    return {...output, visualizationDataUri};
   }
 );
 

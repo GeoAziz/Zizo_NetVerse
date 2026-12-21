@@ -206,17 +206,30 @@ export default function NetworkWorkspacePage() {
     );
   };
 
-  const handleRunTrace = () => {
-    const target = diagTarget.trim() || '185.220.101.4';
-    setDiagOutput(
-      [
-        `> traceroute -n ${target} (Simulated Read-Only Probe · ${VIEWER_DATASET_ID})`,
-        ` 1  10.20.0.1 (GW-CORE-VLAN)       0.64 ms  AS64512`,
-        ` 2  203.0.113.10 (GW-EDGE-01)      1.42 ms  AS64512`,
-        ` 3  198.51.100.1 (ISP-TRANSIT-01)  8.91 ms  AS3356`,
-        ` 4  ${target}                      24.30 ms [REACHABLE · 0% loss]`,
-      ].join('\n')
-    );
+  const handleRunTrace = async () => {
+    const target = diagTarget.trim();
+    if (!target) {
+      setDiagOutput('Enter a valid IP or hostname to run a real traceroute.');
+      return;
+    }
+    setDiagOutput(`> Starting real traceroute to ${target}...`);
+    try {
+      const apiBase = process.env.NEXT_PUBLIC_API_BASE_URL || 'http://localhost:8000/api/v1';
+      const res = await fetch(`${apiBase}/network/trace`, {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ destination: target, protocol: 'icmp', max_hops: 30 }),
+      });
+      if (!res.ok) {
+        const errText = await res.text();
+        setDiagOutput(`Traceroute request failed (${res.status}): ${errText}`);
+        return;
+      }
+      const data = await res.json();
+      setDiagOutput(`Trace queued: ${data.trace_id ?? JSON.stringify(data)}`);
+    } catch (err) {
+      setDiagOutput(`Traceroute unavailable (backend unreachable): ${err instanceof Error ? err.message : String(err)}`);
+    }
   };
 
   const handleDnsLookup = () => {

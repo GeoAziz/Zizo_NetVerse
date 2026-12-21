@@ -4,6 +4,7 @@ import React, { useEffect, useMemo, useRef, useState } from 'react';
 import { Canvas, useFrame, useThree } from '@react-three/fiber';
 import { Html, Line, OrbitControls, PerspectiveCamera } from '@react-three/drei';
 import * as THREE from 'three';
+import { CanvasVisibilityController } from './CanvasVisibilityController';
 import { getWebSocketClient, DeviceUpdate, ConnectionUpdate, MessageHandler } from '@/lib/websocketClient';
 import { Loader2 } from 'lucide-react';
 import { useAuth } from '@/contexts/AuthContext';
@@ -818,6 +819,7 @@ export default function LANVisualization({
             powerPreference: 'high-performance',
           }}
         >
+          <CanvasVisibilityController />
           <PerspectiveCamera makeDefault position={[8, 7, 15]} fov={46} />
           <OrbitControls
             ref={orbitRef}

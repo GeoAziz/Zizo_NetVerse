@@ -4,18 +4,30 @@ import React from 'react';
 import { Maximize2, Minimize2, PanelLeft, PanelRight, PanelBottom } from 'lucide-react';
 import { useGlobeWorkstation, WorkstationMode } from './GlobeWorkstationProvider';
 import { ExportPanel } from '@/components/visualizations/ExportPanel';
-import { ConnectionStatus } from '@/components/visualizations/ConnectionStatus';
 import { ViewProjection } from './GlobeSurface';
+import { GlobeObservation } from '@/lib/globeObservations';
+
+export type LiveConnectionState = 'loading' | 'connected' | 'disconnected';
 
 interface CommandBarProps {
-  threats: any[];
-  isConnected: boolean;
+  threats: GlobeObservation[];
+  connectionState: LiveConnectionState;
+  isSnapshot: boolean;
   viewProjection: ViewProjection;
   onToggleProjection: () => void;
+  onToggleSnapshot: () => void;
 }
 
-export function CommandBar({ threats, isConnected, viewProjection, onToggleProjection }: CommandBarProps) {
+export function CommandBar({
+  threats,
+  connectionState,
+  isSnapshot,
+  viewProjection,
+  onToggleProjection,
+  onToggleSnapshot,
+}: CommandBarProps) {
   const { mode, setMode, panels, togglePanel, focusMode, toggleFocusMode } = useGlobeWorkstation();
+  const threatEvents = threats.filter((observation) => observation.kind === 'threat');
 
   return (
     <header className="h-[52px] shrink-0 bg-slate-950 border-b border-slate-800 px-3 flex items-center justify-between gap-3 text-xs">
@@ -39,7 +51,22 @@ export function CommandBar({ threats, isConnected, viewProjection, onToggleProje
       </div>
 
       <div className="flex items-center gap-2">
-        <ConnectionStatus />
+        <span className={`px-2 py-0.5 rounded border ${
+          connectionState === 'connected'
+            ? 'bg-emerald-500/10 text-emerald-300 border-emerald-500/30'
+            : connectionState === 'loading'
+              ? 'bg-amber-500/10 text-amber-300 border-amber-500/30'
+              : 'bg-rose-500/10 text-rose-300 border-rose-500/30'
+        }`} role="status" aria-live="polite">
+          {connectionState === 'connected' ? 'Connected' : connectionState === 'loading' ? 'Connecting…' : 'Disconnected'}
+        </span>
+        <button
+          onClick={onToggleSnapshot}
+          aria-pressed={isSnapshot}
+          className="px-2 py-1 rounded border border-slate-700 bg-slate-900 text-slate-300 hover:text-cyan-300"
+        >
+          {isSnapshot ? 'Resume live' : 'Capture snapshot'}
+        </button>
         <button
           onClick={onToggleProjection}
           aria-label="Toggle 3D or 2D View"
@@ -47,10 +74,7 @@ export function CommandBar({ threats, isConnected, viewProjection, onToggleProje
         >
           {viewProjection === 'globe' ? '3D Globe' : '2D Table'}
         </button>
-        <span className="px-2 py-0.5 rounded bg-emerald-500/10 text-emerald-400 border border-emerald-500/30">
-          {isConnected ? 'LIVE' : 'OFFLINE'}
-        </span>
-        <ExportPanel threats={threats} canvasRef={null} title="Globe-Workstation" />
+        <ExportPanel threats={threatEvents} canvasRef={null} title="Globe-Workstation" />
         <button
           onClick={() => togglePanel('leftOpen')}
           aria-label="Toggle Left Panel"

@@ -4,7 +4,8 @@ import React, { forwardRef, useEffect, useImperativeHandle, useMemo, useRef } fr
 import { Canvas, useThree } from '@react-three/fiber';
 import { OrbitControls } from '@react-three/drei';
 import * as THREE from 'three';
-import { ThreatEvent } from '@/lib/websocketClient';
+import { CanvasVisibilityController } from '@/components/visualizations/CanvasVisibilityController';
+import type { GlobeObservation } from '@/lib/globeObservations';
 import { WorkstationMode } from './GlobeWorkstationProvider';
 
 export type ViewProjection = 'globe' | 'flat';
@@ -14,11 +15,28 @@ export interface GlobeSurfaceHandle {
 }
 
 interface GlobeSurfaceProps {
-  events: ThreatEvent[];
+  events: GlobeObservation[];
+  routeHops?: RouteHop[];
   mode: WorkstationMode;
   viewProjection: ViewProjection;
   selectedId: string | null;
+  selectedHopId?: string | null;
   onSelect: (id: string | null) => void;
+  onSelectHop?: (id: string | null) => void;
+}
+
+export interface RouteHop {
+  id: string;
+  hopNumber: number;
+  ip: string | null;
+  hostname: string | null;
+  latitude: number | null;
+  longitude: number | null;
+  rttsMs: number[];
+  packetLoss: number;
+  status: string;
+  confidence: string;
+  geoRepresentation: string;
 }
 
 const RADIUS = 10;
@@ -33,7 +51,7 @@ function latLonToVec3(lat: number, lon: number, r: number): THREE.Vector3 {
   );
 }
 
-function getSeverityHex(severity: string, isSelected: boolean): number {
+function getSeverityHex(severity: string | null | undefined, isSelected: boolean): number {
   if (isSelected) return 0xffffff;
   switch (severity) {
     case 'critical':
@@ -49,13 +67,19 @@ function getSeverityHex(severity: string, isSelected: boolean): number {
 
 function R3FScene({
   events,
+  routeHops,
   selectedId,
+  selectedHopId,
   onSelect,
+  onSelectHop,
   glRef,
 }: {
-  events: ThreatEvent[];
+  events: GlobeObservation[];
+  routeHops: RouteHop[];
   selectedId: string | null;
+  selectedHopId: string | null;
   onSelect: (id: string | null) => void;
+  onSelectHop?: (id: string | null) => void;
   glRef: React.MutableRefObject<THREE.WebGLRenderer | null>;
 }) {
   const { gl } = useThree();
@@ -66,12 +90,14 @@ function R3FScene({
     () =>
       events.filter(
         (e) =>
-          typeof e.source_lat === 'number' &&
-          typeof e.source_lon === 'number' &&
-          !Number.isNaN(e.source_lat) &&
-          !Number.isNaN(e.source_lon)
+          typeof e.sourceLat === 'number' &&
+          typeof e.sourceLon === 'number'
       ),
     [events]
+  );
+  const mappedHops = useMemo(
+    () => routeHops.filter((hop) => hop.latitude !== null && hop.longitude !== null),
+    [routeHops]
   );
 
   const markerGeo = useMemo(() => new THREE.SphereGeometry(0.16, 10, 10), []);
@@ -84,7 +110,7 @@ function R3FScene({
     const color = new THREE.Color();
 
     geoEvents.forEach((ev, i) => {
-      const pos = latLonToVec3(ev.source_lat, ev.source_lon, RADIUS + 0.1);
+      const pos = latLonToVec3(ev.sourceLat!, ev.sourceLon!, RADIUS + 0.1);
       dummy.position.copy(pos);
       dummy.scale.setScalar(ev.id === selectedId ? 1.8 : 1.0);
       dummy.updateMatrix();
@@ -99,7 +125,7 @@ function R3FScene({
 
   const arcGeo = useMemo(() => {
     const validArcs = geoEvents.filter(
-      (e) => typeof e.target_lat === 'number' && typeof e.target_lon === 'number'
+      (e) => typeof e.targetLat === 'number' && typeof e.targetLon === 'number'
     );
     const segments = 12;
     const positions = new Float32Array(validArcs.length * segments * 2 * 3);
@@ -107,8 +133,8 @@ function R3FScene({
     let idx = 0;
 
     validArcs.forEach((ev) => {
-      const p1 = latLonToVec3(ev.source_lat, ev.source_lon, RADIUS + 0.1);
-      const p2 = latLonToVec3(ev.target_lat, ev.target_lon, RADIUS + 0.1);
+      const p1 = latLonToVec3(ev.sourceLat!, ev.sourceLon!, RADIUS + 0.1);
+      const p2 = latLonToVec3(ev.targetLat!, ev.targetLon!, RADIUS + 0.1);
       const mid = p1.clone().add(p2).multiplyScalar(0.5).normalize().multiplyScalar(RADIUS + 2.2);
       const pts = new THREE.QuadraticBezierCurve3(p1, mid, p2).getPoints(segments);
       const c = new THREE.Color(getSeverityHex(ev.severity, ev.id === selectedId));
@@ -136,13 +162,22 @@ function R3FScene({
     return geo;
   }, [geoEvents, selectedId]);
 
+  const routeGeo = useMemo(() => {
+    const points = mappedHops.map((hop) =>
+      latLonToVec3(hop.latitude!, hop.longitude!, RADIUS + 0.18)
+    );
+    const geometry = new THREE.BufferGeometry().setFromPoints(points);
+    return geometry;
+  }, [mappedHops]);
+
   useEffect(() => {
     return () => {
       markerGeo.dispose();
       markerMat.dispose();
       arcGeo.dispose();
+      routeGeo.dispose();
     };
-  }, [markerGeo, markerMat, arcGeo]);
+  }, [markerGeo, markerMat, arcGeo, routeGeo]);
 
   return (
     <>
@@ -168,12 +203,36 @@ function R3FScene({
           <lineBasicMaterial vertexColors transparent opacity={0.55} />
         </lineSegments>
       )}
+      {mappedHops.length > 1 && (
+        <lineSegments geometry={routeGeo}>
+          <lineBasicMaterial color="#a78bfa" transparent opacity={0.8} />
+        </lineSegments>
+      )}
+      {mappedHops.map((hop) => {
+        const position = latLonToVec3(hop.latitude!, hop.longitude!, RADIUS + 0.22);
+        return (
+          <mesh
+            key={hop.id}
+            position={position}
+            onClick={(event) => {
+              event.stopPropagation();
+              onSelectHop?.(hop.id);
+            }}
+          >
+            <sphereGeometry args={[hop.id === selectedHopId ? 0.24 : 0.14, 12, 12]} />
+            <meshBasicMaterial color={hop.id === selectedHopId ? '#ffffff' : '#a78bfa'} />
+          </mesh>
+        );
+      })}
     </>
   );
 }
 
 export const GlobeSurface = forwardRef<GlobeSurfaceHandle, GlobeSurfaceProps>(
-  function GlobeSurface({ events, viewProjection, selectedId, onSelect }, ref) {
+  function GlobeSurface(
+    { events, routeHops = [], viewProjection, selectedId, selectedHopId = null, onSelect, onSelectHop },
+    ref
+  ) {
     const glRef = useRef<THREE.WebGLRenderer | null>(null);
 
     useImperativeHandle(ref, () => ({
@@ -192,10 +251,11 @@ export const GlobeSurface = forwardRef<GlobeSurfaceHandle, GlobeSurfaceProps>(
           <table className="w-full text-left border-collapse font-mono">
             <thead>
               <tr className="border-b border-slate-800 text-slate-500">
-                <th className="py-1.5 pr-3">Source IP</th>
-                <th className="py-1.5 pr-3">Target IP</th>
-                <th className="py-1.5 pr-3">Severity</th>
-                <th className="py-1.5">Type</th>
+                <th className="py-1.5 pr-3">Observed</th>
+                <th className="py-1.5 pr-3">Source</th>
+                <th className="py-1.5 pr-3">Target</th>
+                <th className="py-1.5 pr-3">Kind</th>
+                <th className="py-1.5">Evidence</th>
               </tr>
             </thead>
             <tbody>
@@ -207,10 +267,11 @@ export const GlobeSurface = forwardRef<GlobeSurfaceHandle, GlobeSurfaceProps>(
                     selectedId === ev.id ? 'bg-cyan-500/15' : ''
                   }`}
                 >
-                  <td className="py-1.5 pr-3 text-cyan-300">{ev.source_ip}</td>
-                  <td className="py-1.5 pr-3 text-slate-300">{ev.target_ip}</td>
-                  <td className="py-1.5 pr-3 uppercase">{ev.severity}</td>
-                  <td className="py-1.5 text-slate-400">{ev.type}</td>
+                  <td className="py-1.5 pr-3 text-slate-400">{ev.observedAt ?? 'Unknown time'}</td>
+                  <td className="py-1.5 pr-3 text-cyan-300">{ev.sourceIp ?? '—'}</td>
+                  <td className="py-1.5 pr-3 text-slate-300">{ev.targetIp ?? '—'}</td>
+                  <td className="py-1.5 pr-3 uppercase">{ev.kind}</td>
+                  <td className="py-1.5 text-slate-400">{ev.label}</td>
                 </tr>
               ))}
             </tbody>
@@ -225,7 +286,16 @@ export const GlobeSurface = forwardRef<GlobeSurfaceHandle, GlobeSurfaceProps>(
         dpr={[1, 2]}
         gl={{ preserveDrawingBuffer: true }}
       >
-        <R3FScene events={events} selectedId={selectedId} onSelect={onSelect} glRef={glRef} />
+        <CanvasVisibilityController />
+        <R3FScene
+          events={events}
+          routeHops={routeHops}
+          selectedId={selectedId}
+          selectedHopId={selectedHopId}
+          onSelect={onSelect}
+          onSelectHop={onSelectHop}
+          glRef={glRef}
+        />
       </Canvas>
     );
   }

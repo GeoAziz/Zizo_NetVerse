@@ -56,8 +56,12 @@ export const validateEnvironment = (): EnvironmentConfig => {
     config.apiBase = 'http://localhost:8000/api/v1';
   } else {
     try {
-      new URL(apiBase);
-      config.apiBase = apiBase;
+      if (apiBase.startsWith('/') && !apiBase.startsWith('//')) {
+        config.apiBase = apiBase;
+      } else {
+        new URL(apiBase);
+        config.apiBase = apiBase;
+      }
     } catch {
       errors.invalid.push('NEXT_PUBLIC_API_BASE (invalid URL)');
     }

@@ -1,16 +1,24 @@
 apiVersion: v1
+kind: Namespace
+metadata:
+  name: zizo-netverse
+
+---
+apiVersion: v1
 kind: ConfigMap
 metadata:
   name: zizo-config
   namespace: zizo-netverse
 data:
   NODE_ENV: "production"
-  NEXT_PUBLIC_API_URL: "http://backend-service:8000"
+  NEXT_PUBLIC_API_URL: "/api/v1"
   NEXT_PUBLIC_API_V1: "/api/v1"
   PROJECT_NAME: "Zizo_NetVerse"
   API_V1_STR: "/api/v1"
   INFLUXDB_ORG: "zizo-netverse"
   INFLUXDB_BUCKET: "network-logs"
+  OBS_ALLOWED_NETWORKS: "10.0.0.0/8,172.16.0.0/12,192.168.0.0/16"
+  NEXT_PUBLIC_API_BASE: "/api/v1"
 
 ---
 apiVersion: v1
@@ -19,7 +27,7 @@ metadata:
   name: frontend-service
   namespace: zizo-netverse
 spec:
-  type: LoadBalancer
+  type: ClusterIP
   selector:
     app: frontend
   ports:
@@ -96,6 +104,9 @@ spec:
           envFrom:
             - configMapRef:
                 name: zizo-config
+          env:
+            - name: BACKEND_INTERNAL_URL
+              value: "http://backend-service:8000"
           livenessProbe:
             httpGet:
               path: /
@@ -141,19 +152,49 @@ spec:
             - configMapRef:
                 name: zizo-config
           env:
+            - name: REDIS_PASSWORD
+              valueFrom:
+                secretKeyRef:
+                  name: netverse-secrets
+                  key: REDIS_PASSWORD
             - name: REDIS_URL
-              value: "redis://redis-service:6379"
+              value: "redis://:$(REDIS_PASSWORD)@redis-service:6379"
             - name: INFLUXDB_URL
               value: "http://influxdb-service:8086"
+            - name: FIREBASE_PROJECT_ID
+              valueFrom:
+                secretKeyRef:
+                  name: netverse-secrets
+                  key: FIREBASE_PROJECT_ID
+            - name: FIREBASE_SERVICE_ACCOUNT_JSON
+              valueFrom:
+                secretKeyRef:
+                  name: netverse-secrets
+                  key: FIREBASE_SERVICE_ACCOUNT_JSON
+            - name: INFLUXDB_TOKEN
+              valueFrom:
+                secretKeyRef:
+                  name: netverse-secrets
+                  key: INFLUXDB_TOKEN
+            - name: GEMINI_API_KEY
+              valueFrom:
+                secretKeyRef:
+                  name: netverse-secrets
+                  key: GEMINI_API_KEY
+            - name: OBS_COMMAND_SECRET_CURRENT
+              valueFrom:
+                secretKeyRef:
+                  name: netverse-secrets
+                  key: OBS_COMMAND_SECRET_CURRENT
           livenessProbe:
             httpGet:
-              path: /api/v1/health/live
+              path: /health/live
               port: 8000
             initialDelaySeconds: 30
             periodSeconds: 10
           readinessProbe:
             httpGet:
-              path: /api/v1/health/ready
+              path: /health/ready
               port: 8000
             initialDelaySeconds: 10
             periodSeconds: 5
@@ -164,6 +205,78 @@ spec:
             limits:
               memory: "1Gi"
               cpu: "1000m"
+
+---
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: observation-sidecar
+  namespace: zizo-netverse
+spec:
+  replicas: 1
+  selector:
+    matchLabels:
+      app: observation-sidecar
+  template:
+    metadata:
+      labels:
+        app: observation-sidecar
+    spec:
+      securityContext:
+        runAsNonRoot: true
+        runAsUser: 1001
+        runAsGroup: 1001
+        seccompProfile:
+          type: RuntimeDefault
+      containers:
+        - name: observation-sidecar
+          image: ghcr.io/zizo-netverse/observation-sidecar:latest
+          env:
+            - name: REDIS_PASSWORD
+              valueFrom:
+                secretKeyRef:
+                  name: netverse-secrets
+                  key: REDIS_PASSWORD
+            - name: REDIS_URL
+              value: "redis://:$(REDIS_PASSWORD)@redis-service:6379"
+            - name: OBS_AGENT_ID
+              valueFrom:
+                fieldRef:
+                  fieldPath: metadata.name
+            - name: OBS_NETWORK_ID
+              value: "kubernetes-network"
+            - name: OBS_ALLOWED_NETWORKS
+              valueFrom:
+                configMapKeyRef:
+                  name: zizo-config
+                  key: OBS_ALLOWED_NETWORKS
+            - name: OBS_COMMAND_SECRET_CURRENT
+              valueFrom:
+                secretKeyRef:
+                  name: netverse-secrets
+                  key: OBS_COMMAND_SECRET_CURRENT
+          securityContext:
+            allowPrivilegeEscalation: false
+            readOnlyRootFilesystem: true
+            capabilities:
+              drop:
+                - ALL
+              add:
+                - NET_RAW
+          volumeMounts:
+            - name: tmp
+              mountPath: /tmp
+          resources:
+            requests:
+              memory: "128Mi"
+              cpu: "100m"
+            limits:
+              memory: "512Mi"
+              cpu: "500m"
+      volumes:
+        - name: tmp
+          emptyDir:
+            sizeLimit: "64Mi"
 
 ---
 apiVersion: apps/v1
@@ -184,8 +297,27 @@ spec:
       containers:
         - name: redis
           image: redis:7-alpine
+          command: ["redis-server"]
+          args: ["--appendonly", "yes", "--requirepass", "$(REDIS_PASSWORD)"]
+          env:
+            - name: REDIS_PASSWORD
+              valueFrom:
+                secretKeyRef:
+                  name: netverse-secrets
+                  key: REDIS_PASSWORD
           ports:
             - containerPort: 6379
+          readinessProbe:
+            exec:
+              command:
+                - sh
+                - -c
+                - REDISCLI_AUTH="$REDIS_PASSWORD" redis-cli ping
+            initialDelaySeconds: 5
+            periodSeconds: 5
+          volumeMounts:
+            - name: redis-data
+              mountPath: /data
           resources:
             requests:
               memory: "256Mi"
@@ -193,6 +325,23 @@ spec:
             limits:
               memory: "512Mi"
               cpu: "200m"
+      volumes:
+        - name: redis-data
+          persistentVolumeClaim:
+            claimName: redis-data
+
+---
+apiVersion: v1
+kind: PersistentVolumeClaim
+metadata:
+  name: redis-data
+  namespace: zizo-netverse
+spec:
+  accessModes:
+    - ReadWriteOnce
+  resources:
+    requests:
+      storage: 2Gi
 
 ---
 apiVersion: apps/v1
@@ -215,6 +364,40 @@ spec:
           image: influxdb:2-alpine
           ports:
             - containerPort: 8086
+          env:
+            - name: DOCKER_INFLUXDB_INIT_MODE
+              value: setup
+            - name: DOCKER_INFLUXDB_INIT_USERNAME
+              value: admin
+            - name: DOCKER_INFLUXDB_INIT_PASSWORD
+              valueFrom:
+                secretKeyRef:
+                  name: netverse-secrets
+                  key: INFLUXDB_ADMIN_PASSWORD
+            - name: DOCKER_INFLUXDB_INIT_ORG
+              valueFrom:
+                configMapKeyRef:
+                  name: zizo-config
+                  key: INFLUXDB_ORG
+            - name: DOCKER_INFLUXDB_INIT_BUCKET
+              valueFrom:
+                configMapKeyRef:
+                  name: zizo-config
+                  key: INFLUXDB_BUCKET
+            - name: DOCKER_INFLUXDB_INIT_ADMIN_TOKEN
+              valueFrom:
+                secretKeyRef:
+                  name: netverse-secrets
+                  key: INFLUXDB_TOKEN
+          readinessProbe:
+            httpGet:
+              path: /health
+              port: 8086
+            initialDelaySeconds: 10
+            periodSeconds: 5
+          volumeMounts:
+            - name: influxdb-data
+              mountPath: /var/lib/influxdb2
           resources:
             requests:
               memory: "512Mi"
@@ -222,3 +405,20 @@ spec:
             limits:
               memory: "1Gi"
               cpu: "500m"
+      volumes:
+        - name: influxdb-data
+          persistentVolumeClaim:
+            claimName: influxdb-data
+
+---
+apiVersion: v1
+kind: PersistentVolumeClaim
+metadata:
+  name: influxdb-data
+  namespace: zizo-netverse
+spec:
+  accessModes:
+    - ReadWriteOnce
+  resources:
+    requests:
+      storage: 10Gi
