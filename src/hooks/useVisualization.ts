@@ -11,31 +11,42 @@ import { getWebSocketClient, WebSocketClient, MessageHandler, MessageType } from
 export function useWebSocketConnection() {
   const clientRef = useRef<WebSocketClient | null>(null);
   const [isConnected, setIsConnected] = useState(false);
+  const [isConnecting, setIsConnecting] = useState(true);
   const [connectionError, setConnectionError] = useState<string | null>(null);
+  const [client, setClient] = useState<WebSocketClient | null>(null);
   const reconnectAttemptRef = useRef(0);
+  const reconnectTimerRef = useRef<ReturnType<typeof setTimeout> | null>(null);
 
   useEffect(() => {
+    let isMounted = true;
     const initConnection = async () => {
       try {
         clientRef.current = getWebSocketClient();
+        if (isMounted) setClient(clientRef.current);
         
         if (!clientRef.current.isConnected()) {
           await clientRef.current.connect();
           reconnectAttemptRef.current = 0;
+          if (!isMounted) return;
           setConnectionError(null);
         }
         
+        if (!isMounted) return;
         setIsConnected(true);
+        setIsConnecting(false);
       } catch (error) {
+        if (!isMounted) return;
         const errorMessage = error instanceof Error ? error.message : 'Unknown error';
         setConnectionError(errorMessage);
         setIsConnected(false);
+        setIsConnecting(false);
         
         // Schedule reconnect with exponential backoff
         reconnectAttemptRef.current++;
         const delay = Math.min(1000 * Math.pow(2, reconnectAttemptRef.current - 1), 30000);
         
-        setTimeout(() => {
+        if (!isMounted) return;
+        reconnectTimerRef.current = setTimeout(() => {
           initConnection();
         }, delay);
       }
@@ -43,15 +54,26 @@ export function useWebSocketConnection() {
 
     initConnection();
 
+    const connectionPoll = setInterval(() => {
+      const connected = clientRef.current?.isConnected() ?? false;
+      setIsConnected(connected);
+      if (connected) setConnectionError(null);
+    }, 1000);
+
     return () => {
-      // Don't disconnect on unmount - maintain connection for other components
+      isMounted = false;
+      clearInterval(connectionPoll);
+      if (reconnectTimerRef.current) {
+        clearTimeout(reconnectTimerRef.current);
+        reconnectTimerRef.current = null;
+      }
     };
   }, []);
 
   const subscribe = useCallback((type: MessageType, handler: MessageHandler): (() => void) | null => {
-    if (!clientRef.current) return null;
-    return clientRef.current.subscribe(type, handler);
-  }, []);
+    if (!client) return null;
+    return client.subscribe(type, handler);
+  }, [client]);
 
   const send = useCallback((type: string, data: any) => {
     if (clientRef.current) {
@@ -61,6 +83,7 @@ export function useWebSocketConnection() {
 
   return {
     isConnected,
+    isConnecting,
     connectionError,
     subscribe,
     send,

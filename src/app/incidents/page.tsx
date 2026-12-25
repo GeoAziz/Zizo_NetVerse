@@ -17,6 +17,8 @@ import { AttackPathTopology } from '@/components/incidents/AttackPathTopology';
 import { IncidentTimelineCard } from '@/components/incidents/IncidentTimelineCard';
 import { useAuth } from '@/contexts/AuthContext';
 import AppLayout from '@/components/layout/AppLayout';
+import { ProvenanceBadge } from '@/components/shared/ProvenanceBadge';
+import { WorkspaceState } from '@/components/shared/WorkspaceState';
 
 const SEVERITY_BADGE: Record<IncidentSeverity, string> = {
   critical: 'bg-red-500/20 text-red-400 border-red-500/40',
@@ -215,18 +217,34 @@ export default function IncidentsPage() {
               Monitor, investigate, prioritize, and resolve incidents.
             </p>
           </div>
-          <button
-            onClick={loadIncidents}
-            className="px-3 py-1.5 rounded-lg bg-zinc-900 border border-emerald-500/25 text-xs text-emerald-300 hover:bg-emerald-500/10 transition"
-          >
-            ↻ Refresh Data
-          </button>
+          <div className="flex items-center gap-2">
+            <ProvenanceBadge mode={error ? 'ERROR' : loading ? 'STALE' : 'LIVE'} />
+            <button
+              onClick={loadIncidents}
+              className="px-3 py-1.5 rounded-lg bg-zinc-900 border border-emerald-500/25 text-xs text-emerald-300 hover:bg-emerald-500/10 transition"
+            >
+              ↻ Refresh Data
+            </button>
+          </div>
         </div>
 
         {error && (
-          <div className="p-3 rounded-lg bg-red-500/10 border border-red-500/30 text-red-300 text-xs">
-            {error}
-          </div>
+          <WorkspaceState
+            state={
+              error.toLowerCase().includes('403') || error.toLowerCase().includes('forbidden')
+                ? 'forbidden'
+                : error.toLowerCase().includes('503') || error.toLowerCase().includes('unavailable')
+                  ? 'degraded'
+                  : 'error'
+            }
+            title={
+              error.toLowerCase().includes('authentication') || error.toLowerCase().includes('401')
+                ? 'Authentication Required (401)'
+                : undefined
+            }
+            message={error}
+            onRetry={loadIncidents}
+          />
         )}
 
         {/* 3-Column Bento Command Deck */}

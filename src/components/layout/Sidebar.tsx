@@ -3,7 +3,7 @@
 
 import Link from 'next/link';
 import { usePathname } from 'next/navigation';
-import { NAV_LINKS, type NavGroup, type NavLink } from '@/lib/constants';
+import { NAV_LINKS, ROUTE_PERMISSIONS, type NavGroup, type NavLink } from '@/lib/constants';
 import {
   SidebarGroup,
   SidebarGroupLabel,
@@ -27,10 +27,13 @@ const getVisibleLinks = (role: UserRole | null): NavLink[] => {
       return link.allowedRoles.includes(role);
     }
     if (link.adminOnly) {
-      return role === 'admin';
+      return role === 'admin' || role === 'network_admin';
     }
-    if (role === 'viewer') {
-      return link.href !== '/proxy-engine';
+    const permEntry = Object.entries(ROUTE_PERMISSIONS).find(([route]) =>
+      link.href.startsWith(route)
+    );
+    if (permEntry) {
+      return permEntry[1].includes(role);
     }
     return true;
   });

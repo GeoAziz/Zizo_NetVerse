@@ -34,8 +34,35 @@ This project is built with a modern, high-performance tech stack:
 
 ## Current Status
 
-This repository contains an advanced frontend prototype of the Zizo_NetVerse concept. It successfully simulates the core user interface, user experience, and AI-integrated workflows.
+The repository contains a Next.js frontend, a FastAPI backend, and an opt-in
+Linux observation sidecar. Capability availability depends on configured
+services, host permissions, and deployment network namespaces; empty data is
+not evidence that discovery or capture succeeded.
 
-The next major steps towards a full implementation would involve:
-*   Developing the full backend systems (e.g., with Python/FastAPI) for packet capture, device management, and API services.
-*   Implementing the complex, real-time 3D visualizations using a library like `react-three-fiber`.
+The Compose sidecar is enabled with the `observer` profile and requires a
+shared, randomly generated `OBS_COMMAND_SECRET_CURRENT` (for example,
+`openssl rand -hex 32`). Do not use a committed or example value. It observes only its container network
+namespace by default. Kubernetes manifests expect a separately provisioned
+`netverse-secrets` Secret containing Redis, InfluxDB, Firebase, Gemini, and
+observation command credentials. Never commit that Secret or a service-account
+key.
+
+Local Compose binds services to loopback on ports 13000 (frontend), 18000
+(backend), 16379 (Redis), and 18086 (InfluxDB) by default. The backend reads
+the Firebase Admin key through a read-only Compose secret mount from
+`netverse-engine/serviceAccountKey.json`, stages it in tmpfs, and runs as a
+non-root user; keep the source file untracked and owner-readable only. The AI
+assistant and AI Lab use Gemini with `GEMINI_API_KEY`; the backend assistant
+defaults to `gemini-4-hydrogen`. Evidence queries send only selected trace
+summaries and the question, with provider-side interaction storage disabled.
+Frontend sign-in additionally needs the six `NEXT_PUBLIC_FIREBASE_*` web-app
+settings in `.env`; Compose passes them as build arguments because Next.js
+embeds public settings into the browser bundle.
+Incident storage defaults to local JSON for offline work. Set
+`INCIDENT_STORE_BACKEND=firestore` only after enabling the Firestore API and
+approving outbound Firebase access; the Firestore adapter is covered by mocked
+tests, not a live cloud validation.
+Firewall execution remains unavailable until a separately privileged executor
+is designed, authorized, and validated.
+The backend exposes local Prometheus-format request and latency metrics at
+`/metrics`; it does not push telemetry to an external service.

@@ -129,7 +129,6 @@ export default function SettingsPage() {
   const [username, setUsername] = useState("AnalystUser01");
   const [timezone, setTimezone] = useState("utc-5");
   const [autoRefresh, setAutoRefresh] = useState(true);
-  const [llmModel, setLlmModel] = useState("gemini-2.0-flash");
   const [aiSuggestions, setAiSuggestions] = useState(false);
   const [fontSize, setFontSize] = useState("medium");
   const [emailCritical, setEmailCritical] = useState(true);
@@ -234,21 +233,13 @@ export default function SettingsPage() {
               <CardContent className="space-y-6">
                 <div className="space-y-2">
                   <Label htmlFor="llmModel">Default Language Model</Label>
-                  <Select value={llmModel} onValueChange={setLlmModel}>
-                    <SelectTrigger className="w-full max-w-sm bg-input border-border">
-                      <SelectValue placeholder="Select AI model" />
-                    </SelectTrigger>
-                    <SelectContent>
-                      <SelectItem value="gemini-2.0-flash">Gemini 2.0 Flash (Default)</SelectItem>
-                      <SelectItem value="gemini-pro">Gemini Pro (Higher Quality)</SelectItem>
-                    </SelectContent>
-                  </Select>
-                  <p className="text-xs text-muted-foreground">Model used for text generation tasks.</p>
+                  <Input id="llmModel" value="gemini-3.5-flash-lite" disabled className="max-w-sm bg-muted border-border" />
+                  <p className="text-xs text-muted-foreground">Configured server-side; requires GEMINI_API_KEY.</p>
                 </div>
                 <div className="space-y-2">
                   <Label htmlFor="imageModel">Image Generation Model</Label>
-                  <Input id="imageModel" defaultValue="googleai/gemini-2.0-flash-exp" disabled className="max-w-sm bg-muted border-border" />
-                  <p className="text-xs text-muted-foreground">Currently fixed for image generation tasks.</p>
+                  <Input id="imageModel" value="gemini-nano-banana-3" disabled className="max-w-sm bg-muted border-border" />
+                  <p className="text-xs text-muted-foreground">Configured server-side; requires GEMINI_API_KEY.</p>
                 </div>
                 <div className="flex items-center space-x-2">
                   <Switch id="ai-suggestions" checked={aiSuggestions} onCheckedChange={setAiSuggestions} />

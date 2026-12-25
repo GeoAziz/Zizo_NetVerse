@@ -53,10 +53,18 @@ export async function fetchNetworkLogs(filters?: {
   offset?: number;
   protocol?: string;
   source_ip?: string;
+  dest_ip?: string;
+  start_time?: string;
+  end_time?: string;
+  signal?: AbortSignal;
 }): Promise<{ logs: NetworkLog[]; total: number }> {
   try {
+    const params = { ...filters };
+    const signal = params.signal;
+    delete params.signal;
+    delete params.offset;
     const response = await handleApiCall<any>(
-      apiClient.get('/logs/network', { params: filters }),
+      apiClient.get('/logs/network', { params, signal }),
       'Failed to fetch network logs'
     );
 

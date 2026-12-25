@@ -2,9 +2,10 @@
 "use client";
 
 import { useEffect, useState } from 'react';
+import Link from 'next/link';
 import { useRouter } from 'next/navigation';
 import { motion } from 'framer-motion';
-import { Fingerprint, Shield, Bot, Eye, EyeOff, LogIn, Loader2 } from 'lucide-react';
+import { Fingerprint, Shield, Bot, Eye, EyeOff, LogIn, Loader2, Globe2 } from 'lucide-react';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
@@ -22,10 +23,16 @@ export default function LoginPage() {
     if (user && role) {
       const target =
         role === 'viewer'
-          ? '/security-overview'
-          : role === 'analyst'
-            ? '/incidents'
-            : '/dashboard';
+          ? '/viewer/home'
+          : role === 'stakeholder'
+            ? '/stakeholder/home'
+            : role === 'platform_admin'
+              ? '/platform-admin/command'
+              : role === 'analyst' || role === 'network_analyst'
+                ? '/analyst/intelligence-centre'
+                : role === 'responder'
+                  ? '/responder/command'
+                  : '/admin/command';
       router.replace(target);
     }
   }, [user, role, router]);
@@ -152,13 +159,18 @@ export default function LoginPage() {
               <motion.p custom={6} variants={itemVariants} className="text-xs text-muted-foreground text-center">
                 Alternative authentication methods:
               </motion.p>
-              <motion.div custom={7} variants={itemVariants} className="flex space-x-3">
+              <motion.div custom={7} variants={itemVariants} className="flex flex-wrap justify-center gap-2">
                 <Button variant="outline" size="sm" className="text-muted-foreground border-border/50 hover:border-accent hover:text-accent" onClick={() => toast({ title: "Feature Pending", description: "Retina scan authentication coming soon."})}>
                   <Eye className="mr-2 h-4 w-4" /> Retina Scan
                 </Button>
                 <Button variant="outline" size="sm" className="text-muted-foreground border-border/50 hover:border-accent hover:text-accent" onClick={() => toast({ title: "Feature Pending", description: "Biometric/PIN authentication coming soon."})}>
                   <Fingerprint className="mr-2 h-4 w-4" /> Biometric/PIN
                 </Button>
+                <Link href="/guest/explore">
+                  <Button variant="outline" size="sm" className="border-sky-400/40 text-sky-300 hover:bg-sky-500/10">
+                    <Globe2 className="mr-2 h-4 w-4" /> Public Guest Portal
+                  </Button>
+                </Link>
               </motion.div>
               <motion.p custom={8} variants={itemVariants} className="text-xs text-muted-foreground/70 pt-4 text-center">
                 Access is restricted to authorized personnel. Unauthorized access is strictly monitored and logged.

@@ -126,20 +126,20 @@ export function exportTraffic(traffic: any[]): void {
 export function exportThreats(threats: any[]): void {
   const data = threats.map((t) => {
     const thr = t?.data ?? t ?? {};
-    const rawTs = thr.timestamp;
+    const rawTs = thr.timestamp ?? t?.observedAt;
     const isoTs =
       typeof rawTs === 'number'
         ? new Date(rawTs > 1e12 ? rawTs : rawTs * 1000).toISOString()
-        : rawTs || new Date().toISOString();
+        : rawTs || '';
     return {
       id: t?.id ?? thr.id ?? '',
-      type: thr.type ?? 'endpoint_threat',
+      type: thr.type ?? t?.label ?? 'threat',
       severity: thr.severity ?? thr.threat_level ?? 'unknown',
-      source_ip: thr.source_ip ?? thr.ip ?? '',
-      source_country: thr.source_country ?? 'LAN',
-      target_ip: thr.target_ip ?? '',
-      target_country: thr.target_country ?? '',
-      description: thr.description ?? thr.name ?? '',
+      source_ip: thr.source_ip ?? thr.ip ?? t?.sourceIp ?? '',
+      source_country: thr.source_country ?? t?.sourceCountry ?? '',
+      target_ip: thr.target_ip ?? t?.targetIp ?? '',
+      target_country: thr.target_country ?? t?.targetCountry ?? '',
+      description: thr.description ?? thr.name ?? t?.label ?? '',
       timestamp: isoTs,
     };
   });

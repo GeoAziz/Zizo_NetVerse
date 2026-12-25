@@ -27,6 +27,31 @@ export interface DeviceDiscoveryResponse {
   devices: Device[];
 }
 
+export interface DiscoveredDevicesResponse {
+  schema_version: string;
+  devices: Device[];
+  total: number;
+  limit: number;
+  offset: number;
+  availability: 'available' | 'empty' | 'unavailable' | string;
+  source: string;
+}
+
+export async function fetchDiscoveredDevices(signal?: AbortSignal): Promise<DiscoveredDevicesResponse> {
+  try {
+    return await handleApiCall(
+      apiClient.get('/devices', {
+        params: { limit: 200, offset: 0 },
+        signal,
+      }),
+      'Failed to fetch discovered devices'
+    );
+  } catch (error) {
+    if (error instanceof ApiError) throw error;
+    throw new ApiError(500, 'DEVICE_REGISTRY_ERROR', 'Failed to fetch discovered devices', error);
+  }
+}
+
 export interface DeviceScanResponse {
   status: string;
   device: Device;

@@ -36,7 +36,7 @@ fi
 print_status "Docker is installed"
 
 # Check if Docker Compose is installed
-if ! command -v docker-compose &> /dev/null; then
+if ! docker compose version > /dev/null 2>&1; then
     print_error "Docker Compose is not installed. Please install Docker Compose first."
     exit 1
 fi
@@ -66,14 +66,14 @@ source scripts/validate-backend-env.sh || true
 # Build images
 echo ""
 echo "🔨 Building Docker images..."
-docker-compose build --no-cache
+docker compose build
 
 print_status "Docker images built successfully"
 
 # Start services
 echo ""
 echo "🚀 Starting services..."
-docker-compose up -d
+docker compose up -d
 
 print_status "Services started"
 
@@ -84,7 +84,7 @@ echo "⏳ Waiting for services to be ready..."
 # Wait for Redis
 echo "Waiting for Redis..."
 for i in {1..30}; do
-    if docker-compose exec -T redis redis-cli ping > /dev/null 2>&1; then
+    if docker compose exec -T redis sh -ec 'REDISCLI_AUTH="$REDIS_PASSWORD" redis-cli ping' 2>/dev/null | grep -qx PONG; then
         print_status "Redis is ready"
         break
     fi
@@ -98,7 +98,7 @@ done
 # Wait for InfluxDB
 echo "Waiting for InfluxDB..."
 for i in {1..30}; do
-    if curl -s http://localhost:8086/health > /dev/null 2>&1; then
+    if curl --fail --silent http://localhost:18086/health > /dev/null 2>&1; then
         print_status "InfluxDB is ready"
         break
     fi
@@ -112,7 +112,7 @@ done
 # Wait for Backend
 echo "Waiting for Backend..."
 for i in {1..30}; do
-    if curl -s http://localhost:8000/api/v1/health > /dev/null 2>&1; then
+    if curl --fail --silent http://localhost:18000/health/ready > /dev/null 2>&1; then
         print_status "Backend is ready"
         break
     fi
@@ -126,7 +126,7 @@ done
 # Wait for Frontend
 echo "Waiting for Frontend..."
 for i in {1..30}; do
-    if curl -s http://localhost:3000 > /dev/null 2>&1; then
+    if curl --fail --silent http://localhost:13000/api/health > /dev/null 2>&1; then
         print_status "Frontend is ready"
         break
     fi
@@ -142,11 +142,11 @@ echo "================================"
 print_status "All services started successfully!"
 echo ""
 echo "Service URLs:"
-echo "  Frontend:  http://localhost:3000"
-echo "  Backend:   http://localhost:8000"
-echo "  InfluxDB:  http://localhost:8086"
-echo "  Redis:     localhost:6379"
+echo "  Frontend:  http://localhost:13000"
+echo "  Backend:   http://localhost:18000"
+echo "  InfluxDB:  http://localhost:18086"
+echo "  Redis:     localhost:16379"
 echo ""
-echo "View logs with: docker-compose logs -f"
-echo "Stop services with: docker-compose down"
+echo "View logs with: docker compose logs -f"
+echo "Stop services with: docker compose down"
 echo "================================"

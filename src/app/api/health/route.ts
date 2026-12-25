@@ -15,12 +15,12 @@ export async function GET() {
     };
 
     // Check backend connectivity
-    const backendUrl = process.env.NEXT_PUBLIC_API_URL || 'http://localhost:8000';
+    const backendUrl = process.env.BACKEND_INTERNAL_URL || 'http://localhost:8000';
     try {
       const controller = new AbortController();
       const timeoutId = setTimeout(() => controller.abort(), 5000);
 
-      const backendHealth = await fetch(`${backendUrl}/api/v1/health`, {
+      const backendHealth = await fetch(`${backendUrl}/health/ready`, {
         method: 'GET',
         signal: controller.signal,
       });

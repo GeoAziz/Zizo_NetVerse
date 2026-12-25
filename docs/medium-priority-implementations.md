@@ -79,71 +79,46 @@ Tests are automatically triggered on push to `main` and `develop` branches in `.
 ## 2. Database Persistence - Incident Reports
 
 ### Overview
-Migrates incident reports from volatile in-memory storage to persistent Firestore database.
+Incident APIs use a storage abstraction with local JSON and optional Firestore backends. Docker Compose keeps the local JSON file and uploaded threat feeds in named volumes. Firestore is opt-in and has not been validated against a live Google project.
 
 ### Files Created/Modified
-- `src/backend/services/incident_store_firestore.py` - Firestore implementation
-- `src/backend/api_gateway/endpoints/ai_analysis_updated.py` - Updated endpoints with factory pattern
-- `src/backend/scripts/migrate_incidents_to_firestore.py` - Migration tool
+- `netverse-engine/services/incident_store.py` - JSON and Firestore implementations
+- `netverse-engine/api_gateway/endpoints/incidents.py` - Incident CRUD using the storage abstraction
+- `netverse-engine/scripts/migrate_incidents_to_firestore.py` - Guarded JSON-to-Firestore import CLI
+- `netverse-engine/tests/unit/test_incident_store.py` - Offline JSON and mocked Firestore tests
 
 ### Implementation Details
 
-#### Firestore IncidentStore Features
-- **Persistent Storage**: All incidents survive application restarts
-- **Batch Operations**: Efficient bulk saves
-- **Custom Queries**: Query by field, operator, and value
-- **Export Functionality**: Backup incidents to JSON
-- **TTL Management**: Automatic cleanup of old records
-
-#### API Usage
-```python
-from services.incident_store_firestore import FirestoreIncidentStore
-
-# Initialize (uses default Firebase credentials)
-store = FirestoreIncidentStore()
-
-# Save incident
-store.save_incident(incident_report)
-
-# Retrieve incident
-incident = store.get_incident("INC-2026-001")
-
-# List with filtering
-incidents = store.list_incidents(severity_filter="high", limit=100)
-
-# Batch save
-store.batch_save_incidents(incident_list)
-
-# Export to file
-store.export_incidents("backup.json", severity_filter="critical")
-```
+- JSON is the default backend and is persisted by the Compose `incident-data` volume.
+- Firestore stores documents in the `incidents` collection; updates use transactions.
+- API list filters currently run in the application after loading the collection. Pagination, batch operations, export, and TTL cleanup are not implemented.
+- The JSON-to-Firestore import CLI validates without network access in `--dry-run` mode, requires `--confirm-cloud-write` for writes, skips identical documents, and rejects conflicting IDs.
+- Storage failures are returned as HTTP 503. Local tests use a fake Firestore client and do not contact Google.
 
 ### Deployment
 
+#### Local JSON Storage
+```bash
+INCIDENT_STORE_BACKEND=json
+```
+
 #### Enable Firestore Storage
-Set environment variable before startup:
+Set `INCIDENT_STORE_BACKEND=firestore` only after approving outbound Google access and configuring a service account with the required Firestore IAM permissions. The Admin SDK uses IAM credentials and bypasses Firestore Security Rules. Run a dry-run first; actual import requires explicit cloud-write approval:
+
 ```bash
-export USE_FIRESTORE=true
-python src/backend/main.py
+docker compose exec backend python scripts/migrate_incidents_to_firestore.py --dry-run
+# Only after cloud-write approval:
+docker compose exec backend python scripts/migrate_incidents_to_firestore.py --confirm-cloud-write
 ```
 
-#### Migration from In-Memory Storage
+A live read/write test remains outstanding.
+
+Automatic retention/TTL deletion is intentionally unconfigured until a retention policy is approved.
+The Kubernetes backend currently runs two replicas and has no incident-data volume. Do not deploy it with the default JSON backend: replicas would diverge and pod replacement would lose writes. Before Kubernetes rollout, either obtain approval and configure the Firestore backend, or design and validate a shared persistent store and replica policy.
+
+#### Current Local Data
 ```bash
-# Export existing incidents to JSON
-python src/backend/scripts/migrate_incidents_to_firestore.py --export --output incidents.json
-
-# Import to Firestore
-python src/backend/scripts/migrate_incidents_to_firestore.py --import incidents.json --use-firestore
-```
-
-#### Firestore Setup
-1. Create Firestore database in Firebase Console
-2. Set up service account credentials
-3. Set `GOOGLE_APPLICATION_CREDENTIALS` env var to service account JSON path
-
-```bash
-export GOOGLE_APPLICATION_CREDENTIALS=/path/to/service-account.json
-export USE_FIRESTORE=true
+docker compose exec backend python -c "from pathlib import Path; print(Path('/app/data/incidents.json').exists())"
 ```
 
 ### Schema
@@ -151,263 +126,58 @@ export USE_FIRESTORE=true
 Collection: incidents
 Document ID: {incident_id}
 Fields:
-  - incident_id: string
+  - id: string
   - title: string
   - description: string
   - severity: string (low|medium|high|critical)
+  - status: string
   - incident_type: string
-  - timestamp: ISO timestamp
+  - assignee: string|null
   - affected_assets: string[]
   - threat_indicators: object[]
-  - recommendations: string[]
-  - immediate_actions: string[]
-  - long_term_actions: string[]
   - detection_method: string
-  - confidence_score: number
+  - timeline: object[]
   - created_at: ISO timestamp
   - updated_at: ISO timestamp
+  - resolved_at: ISO timestamp|null
 ```
 
 ---
 
-## 3. Monitoring & Logging - OpenTelemetry
+## 3. Monitoring & Logging - Local Metrics
 
 ### Overview
-Structured logging and distributed tracing using OpenTelemetry with support for Jaeger and Prometheus.
+The backend exposes health probes and Prometheus-format request metrics. Metrics are collected locally and are not pushed to an external service.
 
 ### Files Created/Modified
-- `src/backend/core/observability.py` - OpenTelemetry configuration
-- `src/backend/main.py` - Integration in FastAPI app
-- `src/backend/requirements.txt` - Dependencies added
+- `netverse-engine/main.py` - Health routes and HTTP instrumentation
+- `netverse-engine/requirements.txt` - Prometheus client dependency
 
-### Features
+### Available endpoints
+- `/health/live` reports process liveness.
+- `/health/ready` reports Firebase Admin initialization and Redis availability.
+- `/metrics` reports HTTP request counts and durations, labeled by method, route template, and status code, plus default Python/process collectors.
 
-#### Observability Manager
-```python
-from core.observability import create_observability_manager
-
-# Initialize observability
-manager = create_observability_manager(
-    service_name="zizo-netverse-backend",
-    enable_jaeger=True,  # Enable Jaeger tracing
-    enable_prometheus=True  # Enable Prometheus metrics
-)
-
-# Get tracer
-tracer = manager.get_tracer()
-
-# Get meter
-meter = manager.get_meter("my-module")
-```
-
-#### Structured Logging
-```python
-from core.observability import log_with_context
-
-log_with_context(
-    logging.INFO,
-    "Incident detected",
-    context={
-        "incident_id": "INC-2026-001",
-        "severity": "high",
-        "user_id": user_id
-    }
-)
-```
-
-#### Span Creation
-```python
-from core.observability import create_span
-
-with create_span("process_incident", attributes={"severity": "high"}):
-    # Do work here
-    process_incident(data)
-```
-
-### Configuration
-
-#### Environment Variables
-```bash
-# Enable Jaeger tracing
-export ENABLE_JAEGER=true
-export JAEGER_HOST=localhost
-export JAEGER_PORT=6831
-
-# Enable Prometheus metrics
-export ENABLE_PROMETHEUS=true
-
-# Service name
-export OTEL_SERVICE_NAME=zizo-netverse-backend
-```
-
-#### Jaeger Setup
-```bash
-# Run Jaeger locally with Docker
-docker run -d \
-  -p 6831:6831/udp \
-  -p 16686:16686 \
-  jaegertracing/all-in-one:latest
-
-# Access UI at http://localhost:16686
-```
-
-#### Prometheus Setup
-```bash
-# Prometheus configuration (prometheus.yml)
-scrape_configs:
-  - job_name: 'zizo-netverse'
-    static_configs:
-      - targets: ['localhost:8000']
-    metrics_path: '/metrics'
-```
-
-### Instrumentation
-Automatically instruments:
-- FastAPI requests/responses
-- HTTP client calls (httpx, requests)
-- Redis operations
-- Database queries (SQLAlchemy)
-
-### Output
-- **Traces**: Jaeger UI (http://localhost:16686)
-- **Metrics**: Prometheus scrape endpoint (/metrics)
-- **Logs**: Structured JSON logs to stdout
+There is no OpenTelemetry tracing, Jaeger exporter, Redis/database instrumentation, or structured JSON logging in the current implementation. Keep `/metrics` on an internal network or restrict it at the ingress before production exposure.
 
 ---
 
 ## 4. Rate Limiting - Redis-Backed
 
 ### Overview
-Distributed rate limiting using Redis with support for multiple strategies (fixed window, sliding window, token bucket).
+Fixed-window rate limits use atomic Redis counters, so limits are shared across backend processes.
 
 ### Files Created/Modified
-- `src/backend/core/rate_limiting.py` - Rate limiting implementation
-- `src/backend/api_gateway/endpoints/control_updated.py` - Updated control endpoints
-- `src/backend/requirements.txt` - Dependencies (redis added)
+- `netverse-engine/services/message_queue.py` - Atomic Redis increment with expiration
+- `netverse-engine/services/rate_limiter.py` - Shared HTTP dependency for control/proxy
+- `netverse-engine/tests/unit/test_shared_rate_limiting.py` - Threshold and Redis failure tests
 
-### Strategies
+### Current policies
+- Control and proxy routes each allow five requests per client IP per ten-second Redis window; the sixth receives HTTP 429.
+- Trace creation allows ten requests per authenticated user per minute and at most three active traces per user.
+- If Redis is unavailable, control/proxy and trace creation return HTTP 503 rather than bypassing limits.
 
-#### Fixed Window
-- Simple and fast
-- Window-based: `current_time // window_size`
-- Susceptible to spikes at boundaries
-- Use for: General API endpoints
-
-#### Sliding Window ⭐ (Default)
-- More accurate
-- Uses sorted set to track requests
-- Prevents boundary spike issues
-- Use for: Critical endpoints
-
-#### Token Bucket
-- Allows bursts
-- Tokens refill at constant rate
-- Good for: Uneven traffic patterns
-
-### Configuration
-
-```python
-from core.rate_limiting import RateLimitConfig, RateLimitStrategy
-
-# Create custom config
-config = RateLimitConfig(
-    max_requests=100,           # 100 requests
-    window_size=60,             # per 60 seconds
-    strategy=RateLimitStrategy.SLIDING_WINDOW
-)
-
-# Pre-configured policies
-from core.rate_limiting import (
-    API_LIMIT_GENEROUS,     # 100/min
-    API_LIMIT_MODERATE,     # 30/min
-    API_LIMIT_STRICT,       # 10/min
-    AUTH_LIMIT_LOGIN,       # 5 attempts per 5 min
-    FIREWALL_LIMIT_BLOCK    # 20 blocks per min
-)
-```
-
-### Usage
-
-#### In Endpoints
-```python
-from core.rate_limiting import get_rate_limiter, API_LIMIT_MODERATE
-from fastapi import Request
-
-@router.get("/api/endpoint")
-async def my_endpoint(request: Request):
-    limiter = get_rate_limiter()
-    client_ip = request.client.host
-    
-    status = limiter.check_rate_limit(
-        f"api:{client_ip}",
-        API_LIMIT_MODERATE
-    )
-    
-    if not status.is_allowed:
-        raise HTTPException(
-            status_code=429,
-            detail={
-                "error": "Too many requests",
-                "retry_after": status.retry_after,
-                "reset_at": status.reset_at.isoformat()
-            }
-        )
-    
-    # Process request...
-```
-
-### Redis Setup
-
-#### Environment Variables
-```bash
-export REDIS_URL=redis://localhost:6379/0
-```
-
-#### Docker
-```bash
-docker run -d -p 6379:6379 redis:7-alpine
-```
-
-#### Connection String Formats
-```
-redis://localhost:6379/0                    # Default
-redis://:password@localhost:6379/0          # With auth
-redis+sentinel://localhost:26379            # Sentinel
-redis+unix:///tmp/redis.sock                # Unix socket
-```
-
-### Features
-
-#### Rate Limit Status
-```python
-status = limiter.check_rate_limit(key, config)
-
-# Returns RateLimitStatus:
-# - is_allowed: bool
-# - requests_made: int
-# - requests_remaining: int
-# - reset_at: datetime
-# - retry_after: Optional[int]
-```
-
-#### Admin Functions
-```python
-# Reset rate limit for a key
-limiter.reset_limit("api:192.168.1.100")
-
-# Get statistics
-stats = limiter.get_stats("api:192.168.1.100")
-# Returns: {"fixed_window": 0, "sliding_window": 1, "token_bucket": 0}
-```
-
-### HTTP Headers
-Rate limit status is returned in HTTP response headers:
-```
-X-RateLimit-Limit: 100
-X-RateLimit-Remaining: 87
-X-RateLimit-Reset: 1234567890
-Retry-After: 45
-```
+The implementation does not provide sliding windows, token buckets, response headers, retry-after metadata, or admin reset/statistics APIs.
 
 ---
 

@@ -31,6 +31,10 @@ export default function DeviceInspectorClient({ deviceId }: { deviceId: string }
 
   useEffect(() => {
     const fetchDeviceData = async () => {
+      if (!deviceId || deviceId === 'example-device-id') {
+        setLoading(false);
+        return;
+      }
       setLoading(true);
       try {
         const response = await getDevice(deviceId);

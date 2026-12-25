@@ -19,6 +19,7 @@ import { useAuth } from '@/contexts/AuthContext';
 import { fetchLogsSummary } from '@/lib/logsApi';
 import { useToast } from '@/hooks/use-toast';
 import MonitoringStrip from '@/components/shared/MonitoringStrip';
+import { ProvenanceBadge } from '@/components/shared/ProvenanceBadge';
 
 function formatPacketCount(count: number | null): string {
   if (count === null) return 'Unavailable';
@@ -150,7 +151,16 @@ export default function DashboardPage() {
         try {
             // If not provided, get a fresh token (force refresh every hour)
             const token = freshToken || await user.getIdToken(Math.floor(Date.now() / 3600000) !== Math.floor(Number(user.metadata.lastSignInTime) / 3600000));
-            ws = new WebSocket(`${process.env.NEXT_PUBLIC_API_BASE_WS || 'ws://localhost:8000/api/v1'}/ws/system/status?token=${token}`);
+            const apiBase = process.env.NEXT_PUBLIC_API_BASE_URL || 'http://localhost:8000/api/v1';
+            const ticketRes = await fetch(`${apiBase}/auth/ws-ticket?audience=ws:system:status`, {
+                method: 'POST',
+                headers: { Authorization: `Bearer ${token}` },
+            });
+            if (!ticketRes.ok) {
+                throw new Error(`Failed to obtain WebSocket ticket (${ticketRes.status})`);
+            }
+            const { ticket } = await ticketRes.json();
+            ws = new WebSocket(`${process.env.NEXT_PUBLIC_API_BASE_WS || 'ws://localhost:8000/api/v1'}/ws/system/status?ticket=${ticket}`);
 
             ws.onopen = () => {
                 if (wsReconnectTimer) {
@@ -358,7 +368,7 @@ export default function DashboardPage() {
             animate={{ opacity: 1 }} 
             transition={{ delay: 0.3, duration: 0.5 }}
           >
-            <Card className="shadow-xl border-border/50 bg-card/90 backdrop-blur-sm h-full">
+            <Card className="min-w-0 shadow-xl border-border/50 bg-card/90 backdrop-blur-sm h-full">
               <CardHeader>
                 <CardTitle className="text-xl text-accent">Command Modules</CardTitle>
                 <CardDescription>Access specialized system consoles and tools.</CardDescription>
@@ -394,8 +404,8 @@ export default function DashboardPage() {
             </Card>
           </motion.div>
 
-          <motion.div variants={cardVariants} custom={commandModules.length}>
-            <Card className="shadow-xl border-border/50 bg-card/90 backdrop-blur-sm h-full flex flex-col">
+          <motion.div variants={cardVariants} custom={commandModules.length} className="min-w-0">
+            <Card className="min-w-0 shadow-xl border-border/50 bg-card/90 backdrop-blur-sm h-full flex flex-col">
               <CardHeader>
                 <div className="flex items-center justify-between">
                   <CardTitle className="text-lg flex items-center"><Bell className="mr-2 h-5 w-5 text-primary"/>Security Attention</CardTitle>
@@ -436,8 +446,8 @@ export default function DashboardPage() {
         
 
         <div className="grid gap-6 lg:grid-cols-2">
-          <motion.div variants={cardVariants} custom={commandModules.length + 1}>
-            <Card className="shadow-xl border-border/50 bg-card/90 backdrop-blur-sm">
+          <motion.div variants={cardVariants} custom={commandModules.length + 1} className="min-w-0">
+            <Card className="min-w-0 shadow-xl border-border/50 bg-card/90 backdrop-blur-sm">
               <CardHeader>
                 <CardTitle>ThreatPulse Radar</CardTitle>
                 <CardDescription>Visualizing incoming threat vectors by type.</CardDescription>
@@ -464,10 +474,13 @@ export default function DashboardPage() {
             </Card>
           </motion.div>
 
-          <motion.div variants={cardVariants} custom={commandModules.length + 2}>
-            <Card className="shadow-xl border-border/50 bg-card/90 backdrop-blur-sm">
+          <motion.div variants={cardVariants} custom={commandModules.length + 2} className="min-w-0">
+            <Card className="min-w-0 shadow-xl border-border/50 bg-card/90 backdrop-blur-sm">
               <CardHeader>
-                <CardTitle>System Vitals</CardTitle>
+                <CardTitle className="flex items-center justify-between gap-2">
+                  <span>System Vitals</span>
+                  <ProvenanceBadge mode="SIMULATION" />
+                </CardTitle>
                 <CardDescription>Key performance metrics over the last 30 minutes.</CardDescription>
               </CardHeader>
               <CardContent className="h-[350px] p-4 bg-card-foreground/5 rounded-b-md">

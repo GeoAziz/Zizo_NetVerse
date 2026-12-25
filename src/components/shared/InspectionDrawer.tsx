@@ -8,6 +8,7 @@ import {
   SheetTitle,
 } from '@/components/ui/sheet';
 import { Badge } from '@/components/ui/badge';
+import { useAuth } from '@/contexts/AuthContext';
 
 export type InspectionEntity = {
   type: 'packet' | 'device' | 'endpoint' | 'alert';
@@ -25,6 +26,14 @@ interface InspectionDrawerProps {
 }
 
 export default function InspectionDrawer({ entity, open, onOpenChange }: InspectionDrawerProps) {
+  const { role } = useAuth();
+  const roleNotice =
+    role === 'admin' || role === 'network_admin'
+      ? 'Admin Context: Full inspection enabled.'
+      : role === 'analyst' || role === 'network_analyst'
+        ? 'Analyst Context: Investigation & triage enabled; administrative configuration is restricted.'
+        : 'Viewer Mode (Read-Only): Administrative containment and configuration actions are disabled.';
+
   return (
     <Sheet open={open} onOpenChange={onOpenChange}>
       <SheetContent className="w-full sm:max-w-[480px] overflow-y-auto">
@@ -65,7 +74,7 @@ export default function InspectionDrawer({ entity, open, onOpenChange }: Inspect
                 ))}
               </div>
               <p className="text-[11px] text-muted-foreground pt-2">
-                Viewer Mode (Read-Only): Administrative containment and configuration actions are disabled.
+                {roleNotice}
               </p>
             </div>
           </>

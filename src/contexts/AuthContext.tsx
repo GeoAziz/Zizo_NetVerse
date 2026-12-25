@@ -4,9 +4,10 @@
 import { createContext, useContext, useEffect, useState, useCallback, type ReactNode } from 'react';
 import { onAuthStateChanged, signInWithEmailAndPassword, signOut, type User } from 'firebase/auth';
 import { auth } from '@/lib/firebase';
+import { type UserRole } from '@/lib/constants';
 import { Loader2 } from 'lucide-react';
 
-export type UserRole = 'admin' | 'analyst' | 'viewer';
+export type { UserRole };
 
 interface AuthContextType {
   user: User | null;
