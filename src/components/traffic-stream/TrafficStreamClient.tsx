@@ -81,7 +81,17 @@ export default function TrafficStreamClient() {
     if (!user) return null;
 
     const token = await user.getIdToken();
-    const ws = new WebSocket(`${API_BASE_WS}/ws/logs/network?token=${token}`);
+    const apiBase = process.env.NEXT_PUBLIC_API_BASE_URL || 'http://localhost:8000/api/v1';
+    const ticketRes = await fetch(`${apiBase}/auth/ws-ticket?audience=ws:logs:network`, {
+      method: 'POST',
+      headers: { Authorization: `Bearer ${token}` },
+    });
+    if (!ticketRes.ok) {
+      console.error('Failed to obtain WebSocket ticket:', ticketRes.status);
+      return null;
+    }
+    const { ticket } = await ticketRes.json();
+    const ws = new WebSocket(`${API_BASE_WS}/ws/logs/network?ticket=${ticket}`);
     
     ws.onmessage = (event) => {
       try {

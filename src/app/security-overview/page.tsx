@@ -5,6 +5,7 @@ import Link from 'next/link';
 import AppLayout from '@/components/layout/AppLayout';
 import PageHeader from '@/components/shared/PageHeader';
 import MonitoringStrip from '@/components/shared/MonitoringStrip';
+import { ProvenanceBadge } from '@/components/shared/ProvenanceBadge';
 import InspectionDrawer, { type InspectionEntity } from '@/components/shared/InspectionDrawer';
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/ui/card';
 import { Badge } from '@/components/ui/badge';
@@ -35,6 +36,9 @@ export default function SecurityOverviewPage() {
   return (
     <AppLayout>
       <div className="space-y-6">
+        <div className="mb-2 flex items-center gap-2">
+          <ProvenanceBadge mode="DEMO" label="DEMO · VIEWER FIXTURES" />
+        </div>
         <PageHeader
           title="Security Overview"
           description="Aggregated organizational security posture, feed provenance, and read-only alert awareness."

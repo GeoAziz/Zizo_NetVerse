@@ -1,10 +1,11 @@
 import { apiClient, handleApiCall, ApiError } from './apiClient';
+import { type UserRole } from './constants';
 
 export interface User {
   uid: string;
   email: string;
   display_name?: string;
-  role: 'admin' | 'analyst' | 'viewer';
+  role: UserRole;
   created_at: string;
   last_login: string;
 }
@@ -54,7 +55,7 @@ export async function getCurrentUser(): Promise<User> {
  */
 export async function assignRole(
   uid: string,
-  role: 'admin' | 'analyst' | 'viewer'
+  role: UserRole
 ): Promise<UserUpdateResponse> {
   try {
     return await handleApiCall(

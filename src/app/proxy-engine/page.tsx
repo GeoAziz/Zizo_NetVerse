@@ -9,8 +9,10 @@ import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from '@
 import { Badge } from '@/components/ui/badge';
 import { useToast } from '@/hooks/use-toast';
 import AppLayout from '@/components/layout/AppLayout';
-import { useEffect, useState } from 'react';
-import { startProxy, stopProxy, fetchProxyRules, getProxyStatus } from '@/lib/proxyApi';
+import { WorkspaceState } from '@/components/shared/WorkspaceState';
+import { useAuth } from '@/contexts/AuthContext';
+import { useState } from 'react';
+import { startProxy, stopProxy } from '@/lib/proxyApi';
 
 type Rule = {
   id: string;
@@ -21,32 +23,16 @@ type Rule = {
 
 export default function ProxyEnginePage() {
 	const { toast } = useToast();
-	const [rules, setRules] = useState<Rule[]>([]);
+	const { role } = useAuth();
+	const [rules] = useState<Rule[]>([]);
 	const [engineStatus, setEngineStatus] = useState<'active' | 'inactive' | 'error'>('inactive');
 	const [loading, setLoading] = useState(false);
 
-	useEffect(() => {
-		const initProxyState = async () => {
-			try {
-				const rulesData = await fetchProxyRules();
-				setRules(
-					rulesData.map((rule: any) => ({
-						...rule,
-						action: rule.action as Rule['action'],
-						status: rule.status as Rule['status'],
-					}))
-				);
-				const statusData = await getProxyStatus();
-				setEngineStatus(statusData.status === 'active' ? 'active' : 'inactive');
-			} catch (e) {
-				toast({ title: 'Error', description: 'Failed to fetch initial proxy state.', variant: 'destructive'});
-				setEngineStatus('error');
-			}
-		};
-		initProxyState();
-	}, [toast]);
+	// Note: GET /proxy/rules and GET /proxy/status are not implemented in the backend.
+	// Do not fire unbacked requests or fall back to mock data.
 
 	const handleStartProxy = async () => {
+		if (role !== 'admin') return;
 		setLoading(true);
 		try {
 			await startProxy();
@@ -61,6 +47,7 @@ export default function ProxyEnginePage() {
 	};
 
 	const handleStopProxy = async () => {
+		if (role !== 'admin') return;
 		setLoading(true);
 		try {
 			await stopProxy();
@@ -161,7 +148,12 @@ export default function ProxyEnginePage() {
 									))}
 								</TableBody>
 							</Table>
-							<Button variant="outline" onClick={handleAddNewRule} className="w-full sm:w-auto">
+							<WorkspaceState
+								state="degraded"
+								title="Proxy Rule Listing Unavailable"
+								message="GET /api/v1/proxy/rules is not implemented in the backend. No rules are displayed."
+							/>
+							<Button variant="outline" onClick={handleAddNewRule} className="w-full sm:w-auto mt-4">
 								<ListPlus className="mr-2 h-4 w-4"/> Add New Rule
 							</Button>
 						</CardContent>

@@ -4,18 +4,23 @@ import type { PropsWithChildren } from 'react';
 import { SidebarProvider, Sidebar, SidebarHeader, SidebarContent, SidebarFooter, SidebarInset } from '@/components/ui/sidebar';
 import AppSidebar from './Sidebar';
 import AppHeader from './Header';
-import { APP_NAME } from '@/lib/constants';
+import { APP_NAME, ROUTE_PERMISSIONS } from '@/lib/constants';
 import { useAuth, type UserRole } from '@/contexts/AuthContext';
 import { usePathname, useRouter } from 'next/navigation';
 import { useEffect } from 'react';
 import { Loader2 } from 'lucide-react';
-import { VIEWER_ALLOWED_ROUTES } from '@/lib/constants';
+import { ForbiddenState } from '@/components/shared/ForbiddenState';
 
 // Define a map of the default page for each role
 const roleDefaultPages: Record<UserRole, string> = {
-  admin: '/dashboard',
+  admin: '/admin/command',
+  platform_admin: '/platform-admin/command',
+  network_admin: '/admin/command',
   analyst: '/incidents',
+  network_analyst: '/incidents',
+  responder: '/responder/command',
   viewer: '/security-overview',
+  stakeholder: '/stakeholder/home',
 };
 
 
@@ -27,10 +32,8 @@ export default function AppLayout({ children }: PropsWithChildren) {
   useEffect(() => {
     if (!loading && !user) {
       router.push('/login');
-    } else if (!loading && user && role === 'viewer' && pathname && !VIEWER_ALLOWED_ROUTES.some(r => pathname.startsWith(r))) {
-      router.replace(roleDefaultPages.viewer);
     }
-  }, [user, loading, role, pathname, router]);
+  }, [user, loading, router]);
 
   if (loading) {
     return (
@@ -49,6 +52,20 @@ export default function AppLayout({ children }: PropsWithChildren) {
         <Loader2 className="h-12 w-12 animate-spin text-primary" />
         <p className="ml-4 text-lg text-muted-foreground">Finalizing session...</p>
       </div>
+    );
+  }
+
+  // Enforce central route-to-role authorization with zero data flash.
+  const matchedRoute = pathname
+    ? Object.keys(ROUTE_PERMISSIONS).find((route) => pathname.startsWith(route))
+    : undefined;
+  const isAuthorized = !matchedRoute || ROUTE_PERMISSIONS[matchedRoute].includes(role);
+
+  if (!isAuthorized) {
+    return (
+      <ForbiddenState
+        fallbackPath={roleDefaultPages[role]}
+      />
     );
   }
 
@@ -72,7 +89,7 @@ export default function AppLayout({ children }: PropsWithChildren) {
       </Sidebar>
       <SidebarInset className="flex min-h-svh flex-col min-w-0">
         <AppHeader />
-        <main className="flex-1 p-6 bg-background/95 bg-[radial-gradient(ellipse_80%_80%_at_50%_-20%,rgba(53,198,232,0.12),rgba(255,255,255,0))]">
+        <main className="flex-1 min-w-0 p-6 bg-background/95 bg-[radial-gradient(ellipse_80%_80%_at_50%_-20%,rgba(53,198,232,0.12),rgba(255,255,255,0))]">
           {children}
         </main>
       </SidebarInset>

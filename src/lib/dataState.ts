@@ -1,4 +1,4 @@
-export type DataState = 'LIVE' | 'STALE' | 'UNAVAILABLE' | 'NO_DATA' | 'ERROR' | 'RESTRICTED';
+export type DataState = 'LIVE' | 'DEMO' | 'SIMULATION' | 'STALE' | 'UNAVAILABLE' | 'NO_DATA' | 'ERROR' | 'RESTRICTED';
 
 export interface FreshnessThresholds {
   liveMaxSeconds: number;

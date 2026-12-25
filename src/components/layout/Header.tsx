@@ -57,7 +57,7 @@ export default function AppHeader() {
 
     for (const l of NAV_LINKS) {
       if (role === 'viewer' && l.href === '/proxy-engine') continue;
-      if (l.adminOnly && role !== 'admin') continue;
+      if (l.adminOnly && role !== 'admin' && role !== 'network_admin') continue;
       if (
         l.label.toLowerCase().includes(q) ||
         (l.longLabel || '').toLowerCase().includes(q) ||
@@ -211,7 +211,7 @@ export default function AppHeader() {
         </div>
 
         {/* Region 2: Widened Global Search Combobox & System Clock */}
-        <div className="hidden md:flex items-center gap-3 flex-1 max-w-2xl">
+        <div className="hidden lg:flex items-center gap-3 flex-1 min-w-0 max-w-2xl">
           <div className="relative flex-1 min-w-[260px]">
             <Search
               className="pointer-events-none absolute left-2.5 top-2.5 h-3.5 w-3.5 text-muted-foreground"

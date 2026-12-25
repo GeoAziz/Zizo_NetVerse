@@ -51,8 +51,8 @@ export async function stopProxy(): Promise<{ status: string; message: string }> 
 }
 
 /**
- * Fetch all proxy rules from backend
- * Falls back to mock data if backend is unavailable (development)
+ * Fetch all proxy rules from backend.
+ * Throws ApiError if the endpoint is unavailable (no mock fallback).
  */
 export async function fetchProxyRules(): Promise<ProxyRule[]> {
   try {
@@ -62,40 +62,6 @@ export async function fetchProxyRules(): Promise<ProxyRule[]> {
     );
     return response.rules || [];
   } catch (error) {
-    if (error instanceof ApiError && process.env.NODE_ENV !== 'production') {
-      console.warn('Failed to fetch proxy rules, using mock data:', error.message);
-      // Return mock data for development
-      return [
-        {
-          id: 'RULE-001',
-          description: 'Block known C&C server IPs (ThreatFeed-A)',
-          action: 'Block',
-          status: 'Active',
-          priority: 1,
-        },
-        {
-          id: 'RULE-002',
-          description: 'Allow outbound HTTPS on port 443 for finance dept',
-          action: 'Allow',
-          status: 'Active',
-          priority: 2,
-        },
-        {
-          id: 'RULE-003',
-          description: 'Log all DNS requests to *.internal.local (Audit)',
-          action: 'Log',
-          status: 'Inactive',
-          priority: 3,
-        },
-        {
-          id: 'RULE-004',
-          description: 'Rate limit connections to /login endpoint',
-          action: 'Rate Limit',
-          status: 'Active',
-          priority: 4,
-        },
-      ];
-    }
     if (error instanceof ApiError) {
       throw error;
     }
