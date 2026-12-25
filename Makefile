@@ -61,21 +61,21 @@ docker-build:
 	bash scripts/docker-start.sh
 
 docker-up:
-	docker-compose up -d
+	docker compose up -d
 
 docker-down:
-	docker-compose down
+	docker compose down
 
 docker-down-volumes:
-	docker-compose down -v
+	docker compose down -v
 
 docker-logs:
-	docker-compose logs -f
+	docker compose logs -f
 
 docker-reset: docker-down-volumes docker-up
 
 docker-ps:
-	docker-compose ps
+	docker compose ps
 
 # Validation
 validate-env:
@@ -87,7 +87,7 @@ clean:
 	rm -rf node_modules
 	find . -type d -name __pycache__ -exec rm -rf {} + 2>/dev/null || true
 	find . -name "*.pyc" -delete
-	docker-compose down -v
+	docker compose down -v
 
 # Installation
 install:
@@ -115,10 +115,26 @@ security-scan:
 # Health checks
 health-check:
 	@echo "Checking service health..."
-	@curl -s http://localhost:3000 > /dev/null && echo "✓ Frontend" || echo "✗ Frontend"
-	@curl -s http://localhost:8000/api/v1/health > /dev/null && echo "✓ Backend" || echo "✗ Backend"
-	@curl -s http://localhost:8086/health > /dev/null && echo "✓ InfluxDB" || echo "✗ InfluxDB"
-	@redis-cli ping > /dev/null && echo "✓ Redis" || echo "✗ Redis"
+	@set -eu; \
+	check_http() { \
+		name=$$1; url=$$2; attempt=0; \
+		until curl --fail --silent "$$url" > /dev/null; do \
+			attempt=$$((attempt + 1)); \
+			if [ "$$attempt" -ge 30 ]; then echo "✗ $$name"; return 1; fi; \
+			sleep 1; \
+		done; \
+		echo "✓ $$name"; \
+	}; \
+	check_http "Frontend" http://localhost:13000/api/health; \
+	check_http "Backend" http://localhost:18000/health/ready; \
+	check_http "InfluxDB" http://localhost:18086/health; \
+	attempt=0; \
+	until docker compose exec -T redis sh -ec 'REDISCLI_AUTH="$$REDIS_PASSWORD" redis-cli ping | grep -qx PONG'; do \
+		attempt=$$((attempt + 1)); \
+		if [ "$$attempt" -ge 30 ]; then echo "✗ Redis"; exit 1; fi; \
+		sleep 1; \
+	done; \
+	echo "✓ Redis"
 
 # Git hooks setup
 setup-hooks:
